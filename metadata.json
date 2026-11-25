@@ -1,6 +1,0 @@
-{
-  "name": "AlfaJuros",
-  "description": "Sistema profissional e moderno de gestão de empréstimos, controle de clientes, cobranças, simuladores e fluxo de caixa.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}
