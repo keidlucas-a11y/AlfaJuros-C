@@ -1,0 +1,105 @@
+@import "tailwindcss";
+
+@source not "../legacy";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Tokens de cor semânticos. Claro por padrão, escuro com a classe .dark no <html>. */
+:root {
+  --fundo: #f4f7fb;
+  --superficie: #ffffff;
+  --superficie-2: #eef2f7;
+  --borda: #dbe3ee;
+  --texto: #0f172a;
+  --texto-suave: #5b6b82;
+  --marca: #0891b2;
+  --marca-forte: #0e7490;
+  --marca-suave: #e0f7fb;
+  --sobre-marca: #ffffff;
+  --sucesso: #059669;
+  --sucesso-suave: #e3f8ef;
+  --alerta: #b45309;
+  --alerta-suave: #fdf3e1;
+  --perigo: #dc2626;
+  --perigo-suave: #fdeaea;
+  --foco: #06b6d4;
+  color-scheme: light;
+}
+
+.dark {
+  --fundo: #070d18;
+  --superficie: #0e1726;
+  --superficie-2: #152134;
+  --borda: #22324a;
+  --texto: #e8eef7;
+  --texto-suave: #93a4bd;
+  --marca: #22d3ee;
+  --marca-forte: #67e8f9;
+  --marca-suave: #0c2c38;
+  --sobre-marca: #04141a;
+  --sucesso: #34d399;
+  --sucesso-suave: #0b2a22;
+  --alerta: #fbbf24;
+  --alerta-suave: #2e2410;
+  --perigo: #f87171;
+  --perigo-suave: #321519;
+  --foco: #22d3ee;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-superficie-2: var(--superficie-2);
+  --color-borda: var(--borda);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-marca: var(--marca);
+  --color-marca-forte: var(--marca-forte);
+  --color-marca-suave: var(--marca-suave);
+  --color-sobre-marca: var(--sobre-marca);
+  --color-sucesso: var(--sucesso);
+  --color-sucesso-suave: var(--sucesso-suave);
+  --color-alerta: var(--alerta);
+  --color-alerta-suave: var(--alerta-suave);
+  --color-perigo: var(--perigo);
+  --color-perigo-suave: var(--perigo-suave);
+  --color-foco: var(--foco);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-fundo text-texto font-sans antialiased;
+    min-height: 100dvh;
+  }
+  /* Foco visível em toda a aplicação (acessibilidade). */
+  :focus-visible {
+    outline: 2px solid var(--foco);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  /* Valores monetários: algarismos de largura fixa para alinhar colunas. */
+  .valor {
+    font-variant-numeric: tabular-nums;
+  }
+  dialog::backdrop {
+    background: rgb(2 6 23 / 0.6);
+    backdrop-filter: blur(2px);
+  }
+}
+
+@media print {
+  .nao-imprimir {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+    color: #000;
+  }
+}

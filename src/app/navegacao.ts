@@ -1,0 +1,57 @@
+import {
+  Banknote, BarChart3, Calculator, Cog, DatabaseBackup, FileClock, Handshake, LayoutDashboard, Megaphone, Package,
+  ScanSearch, UserCircle, Users, Wallet, CreditCard, type LucideIcon,
+} from 'lucide-react';
+
+export interface ItemNavegacao {
+  caminho: string;
+  rotulo: string;
+  icone: LucideIcon;
+  /** Etapa do plano em que a tela é reconstruída. */
+  etapa: number;
+  /** Aparece na barra inferior do celular. */
+  atalhoCelular?: boolean;
+}
+
+export interface GrupoNavegacao {
+  titulo: string;
+  itens: ItemNavegacao[];
+}
+
+export const NAVEGACAO: GrupoNavegacao[] = [
+  {
+    titulo: 'Visão geral',
+    itens: [{ caminho: '/', rotulo: 'Painel', icone: LayoutDashboard, etapa: 7, atalhoCelular: true }],
+  },
+  {
+    titulo: 'Operação',
+    itens: [
+      { caminho: '/clientes', rotulo: 'Clientes', icone: Users, etapa: 5, atalhoCelular: true },
+      { caminho: '/emprestimos', rotulo: 'Empréstimos', icone: Banknote, etapa: 5, atalhoCelular: true },
+      { caminho: '/acordos', rotulo: 'Acordos', icone: Handshake, etapa: 5 },
+      { caminho: '/cobrancas', rotulo: 'Cobranças', icone: Megaphone, etapa: 6, atalhoCelular: true },
+      { caminho: '/caixa', rotulo: 'Caixa', icone: Wallet, etapa: 6 },
+      { caminho: '/brique', rotulo: 'Brique', icone: Package, etapa: 6 },
+    ],
+  },
+  {
+    titulo: 'Ferramentas',
+    itens: [
+      { caminho: '/simulador', rotulo: 'Simulador', icone: Calculator, etapa: 5 },
+      { caminho: '/analise-credito', rotulo: 'Análise de crédito', icone: ScanSearch, etapa: 5 },
+      { caminho: '/relatorios', rotulo: 'Relatórios', icone: BarChart3, etapa: 7 },
+    ],
+  },
+  {
+    titulo: 'Sistema',
+    itens: [
+      { caminho: '/auditoria', rotulo: 'Auditoria', icone: FileClock, etapa: 7 },
+      { caminho: '/backup', rotulo: 'Backup', icone: DatabaseBackup, etapa: 7 },
+      { caminho: '/configuracoes', rotulo: 'Configurações', icone: Cog, etapa: 7 },
+      { caminho: '/assinatura', rotulo: 'Assinatura', icone: CreditCard, etapa: 4 },
+      { caminho: '/perfil', rotulo: 'Meu perfil', icone: UserCircle, etapa: 7 },
+    ],
+  },
+];
+
+export const TODOS_ITENS = NAVEGACAO.flatMap((g) => g.itens);

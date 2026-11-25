@@ -1,0 +1,49 @@
+import { Link, useRouteError } from 'react-router-dom';
+import { Hammer } from 'lucide-react';
+import { CabecalhoPagina, Cartao } from '@/components/ui/Exibicao';
+import type { ItemNavegacao } from './navegacao';
+
+/** Tela provisória enquanto o módulo não é reconstruído. */
+export function PaginaEmReconstrucao({ item }: { item: ItemNavegacao }) {
+  return (
+    <>
+      <CabecalhoPagina titulo={item.rotulo} />
+      <Cartao className="flex items-center gap-4">
+        <span className="rounded-2xl bg-marca-suave p-3 text-marca-forte">
+          <Hammer className="size-6" aria-hidden />
+        </span>
+        <div>
+          <p className="font-semibold">Em reconstrução</p>
+          <p className="text-sm text-texto-suave">Esta tela volta na etapa {item.etapa} do plano da v2.</p>
+        </div>
+      </Cartao>
+    </>
+  );
+}
+
+/** Erro inesperado de renderização: mensagem em português em vez da tela padrão do roteador. */
+export function PaginaErro() {
+  const erro = useRouteError();
+  console.error(erro);
+  return (
+    <div role="alert" className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-20 text-center">
+      <p className="text-lg font-bold">Algo deu errado nesta tela</p>
+      <p className="text-sm text-texto-suave">Nenhuma operação foi registrada. Recarregue a página e tente de novo.</p>
+      <button type="button" onClick={() => window.location.reload()} className="text-sm font-semibold text-marca hover:underline">
+        Recarregar
+      </button>
+    </div>
+  );
+}
+
+export function PaginaNaoEncontrada() {
+  return (
+    <div className="flex flex-col items-center gap-3 py-20 text-center">
+      <p className="text-5xl font-extrabold text-marca">404</p>
+      <p className="font-semibold">Página não encontrada</p>
+      <Link to="/" className="text-sm font-semibold text-marca hover:underline">
+        Voltar ao painel
+      </Link>
+    </div>
+  );
+}
