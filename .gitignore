@@ -1,0 +1,9 @@
+node_modules
+dist
+.gradle
+build
+.cache
+*.log
+.env
+.env.local
+.env.*.local
