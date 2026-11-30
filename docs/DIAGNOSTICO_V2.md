@@ -173,16 +173,28 @@ As da sua seção 4 e as que surgiram no diagnóstico:
 | Q12 | Repositório | O zip **não tem `.git`**. Você me passa o caminho do clone local (para criar a branch `v2-reconstrucao`) ou eu faço `git init` nesta cópia? |
 | Q13 | Ambiente de homologação | Existe um projeto Supabase de staging para eu testar migrations e Playwright? Sem ele, os testes e2e e de isolamento rodam com Supabase local (`supabase start`, exige Docker). |
 
+### 4.1 Respostas recebidas
+
+| # | Decisão |
+|---|---|
+| Q1–Q6 | **Pendentes.** |
+| Q7 | Rolagem = **+1 mês sobre o vencimento atual**. |
+| Q8 | Parcela atrasada oferece duas saídas: **pagar o total** (com multa diária + juros de atraso) ou **pagar só os juros**, o que rola o vencimento +1 mês (Q7). |
+| Q9 | **Não zerar** os contadores de multa após a rolagem. B26 passa a ser corrigido calculando a multa a partir do vencimento atual, e não do total já pago. |
+| Q10 | **Migrar para `owner_id` + `uuid`.** O ID antigo de cada linha fica em `legacy_id`, e nenhuma coluna com dados é apagada. |
+| Q11 | **Uso pessoal, uma pessoa por conta.** Os papéis ADMIN/GERENTE/OPERADOR/COBRADOR e a tela de usuários **saem**. A única regra de acesso é "dono = `auth.uid()`". A coluna `profiles.role` fica no banco (sem DROP), mas deixa de ser lida, e a checagem de papel em `delete_loan_safely` sai junto com a nova RPC `excluir_contrato`. |
+| Q12 | `git init` nesta cópia, branch `v2-reconstrucao`. |
+| Q13 | O staging vem depois do site pronto. Até lá, as migrations e os testes de isolamento rodam em um Supabase local. |
+
 ---
 
 ## 5. Plano de reconstrução
 
 | Etapa | Entrega | O que muda | Tamanho |
 |---|---|---|---|
-| **1** | Este diagnóstico + SQL somente leitura | — | feito |
-| **2** | Base | Apaga código morto, `app/`, `dist.zip`, imagens do AI Studio e o modal de config do Supabase. Cria `src/features/*`, `src/lib/{dinheiro,datas,calculos,formatacao}` com **Vitest** (centavos inteiros, `America/Sao_Paulo`, fim de mês, parse pt-BR), cliente Supabase único (só `.env`), React Router, TanStack Query, layout responsivo, componentes de UI (botão, input com máscara, modal acessível, tabela→cards, toast, diálogo de confirmação, skeleton), tema claro/escuro. ESLint + `npm test` funcionando no Windows. | grande |
+| **1** | Este diagnóstico + SQL somente leitura | — | feito || **2** | Base | Apaga código morto, `app/`, `dist.zip`, imagens do AI Studio e o modal de config do Supabase. Cria `src/features/*`, `src/lib/{dinheiro,datas,calculos,formatacao}` com **Vitest** (centavos inteiros, `America/Sao_Paulo`, fim de mês, parse pt-BR), cliente Supabase único (só `.env`), React Router, TanStack Query, layout responsivo, componentes de UI (botão, input com máscara, modal acessível, tabela→cards, toast, diálogo de confirmação, skeleton), tema claro/escuro. ESLint + `npm test` funcionando no Windows. | feito |
 | **3** | Banco | **Uma** migration nova idempotente, escrita depois do resultado do SQL: colunas faltantes, tabela `brique_sale_installments`, conversão de `[ACORDO_META]`/`[BRIQUE_META]` e dos status escondidos (CANCELADO+[PERDA] → PERDA…) **guardando o texto original numa tabela de backup**, índices (`user_id`, `loan_id`, `due_date`, `status`), CHECKs (≥ 0, status), FKs `NOT VALID` + validação, `payments.idempotency_key` UNIQUE, datas com `timezone('America/Sao_Paulo', now())`. RPCs transacionais: `criar_emprestimo`, `registrar_pagamento`, `estornar_pagamento`, `quitar_contrato`, `criar_acordo`, `excluir_contrato`, `baixar_perda`, `vender_brique`, `receber_brique`. Tipos gerados. Script de **backup/export** completo. Você aprova o SQL antes de qualquer execução. | grande |
-| **4** | Auth e SaaS | Login/cadastro/recuperação, `profiles.role` como única fonte, guarda de rotas por papel, paywall consultando só o servidor, webhook Cakto (secret só em header, idempotência por `INSERT … ON CONFLICT`). | médio |
+| **4** | Auth e SaaS | Login/cadastro/recuperação, conta pessoal sem papéis (Q11: só o dono acessa os próprios dados, sem tela de usuários), guarda de rotas por sessão + assinatura, paywall consultando só o servidor, webhook Cakto (secret só em header, idempotência por `INSERT … ON CONFLICT`). | médio |
 | **5** | Núcleo financeiro | Clientes (máscaras, ViaCEP, validação de CPF) → Empréstimos/parcelas → Pagamentos/recibos (todos os modos, isenção, estorno, desconto gravado) → Acordos. Cada fluxo chama uma RPC; a tela atualiza por invalidação de query + realtime. | muito grande |
 | **6** | Operação | Cobranças + automação + templates/WhatsApp/PIX → Caixa → Brique. | grande |
 | **7** | Gestão | Dashboard (um único cálculo de KPIs, testado), relatórios, auditoria, notificações, backup/restauração, configurações, perfil. | grande |
