@@ -177,7 +177,13 @@ As da sua seção 4 e as que surgiram no diagnóstico:
 
 | # | Decisão |
 |---|---|
-| Q1–Q6 | **Pendentes.** |
+| Q1 | **Taxa fechada sobre o contrato**, padrão 35%, editável por empréstimo (R$ 1.000 a 35% = R$ 1.350 em qualquer prazo). |
+| Q2 | A taxa vale **como foi digitada** no contrato, sem conversão por periodicidade. |
+| Q3 | Atraso: a cada **30 dias completos** corre a **mesma taxa do contrato** sobre o **total acumulado** (saldo + juros anteriores + multas), **composto** mês a mês. **Multa diária** configurável em valor fixo ou %, padrão **R$ 10/dia**. Ex.: R$ 1.000, 45 dias → 1.000 + 450 = 1.450 × 1,35 = R$ 1.957,50. |
+| Q4 | Pagamento parcial abate **multa → juros → principal**. |
+| Q5 | **Remover** o modo offline/demonstração. |
+| Q6 | Identidade **verde-volt sobre azul-noite** (aplicada); alternativas mostradas: ouro, violeta, laranja. |
+| Banco | **Projeto Supabase novo**, sem migrar dados do antigo (não há dados reais a manter). O SQL de diagnóstico de produção deixa de ser necessário; o schema é criado do zero, limpo, já com `owner_id` + `uuid`. |
 | Q7 | Rolagem = **+1 mês sobre o vencimento atual**. |
 | Q8 | Parcela atrasada oferece duas saídas: **pagar o total** (com multa diária + juros de atraso) ou **pagar só os juros**, o que rola o vencimento +1 mês (Q7). |
 | Q9 | **Não zerar** os contadores de multa após a rolagem. B26 passa a ser corrigido calculando a multa a partir do vencimento atual, e não do total já pago. |
