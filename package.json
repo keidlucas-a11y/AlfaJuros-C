@@ -11,7 +11,9 @@
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "tipos": "node scripts/gerar-tipos.ts",
+    "backup": "node scripts/backup.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",
@@ -27,6 +29,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@eslint/js": "^10.0.1",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/jest-dom": "^8.0.0",
@@ -47,6 +50,6 @@
     "vitest": "^5.1.1"
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   }
 }
