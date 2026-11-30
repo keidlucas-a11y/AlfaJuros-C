@@ -6,9 +6,9 @@
       <stop offset="100%" stop-color="#040811" />
     </linearGradient>
     <linearGradient id="ajGradA" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="50%" stop-color="#06b6d4" />
-      <stop offset="100%" stop-color="#0284c7" />
+      <stop offset="0%" stop-color="#ecff9e" />
+      <stop offset="50%" stop-color="#c6ff3d" />
+      <stop offset="100%" stop-color="#7ccf12" />
     </linearGradient>
     <linearGradient id="ajGradJWhite" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#FFFFFF" />
@@ -21,7 +21,7 @@
   </defs>
 
   <!-- Background Base -->
-  <rect x="2" y="2" width="96" height="96" rx="20" fill="url(#ajBgGrad)" stroke="#06b6d4" stroke-width="2" stroke-opacity="0.4" />
+  <rect x="2" y="2" width="96" height="96" rx="20" fill="url(#ajBgGrad)" stroke="#c6ff3d" stroke-width="2" stroke-opacity="0.4" />
 
   <!-- Monograma AJ: A em Ciano Neon, J em Branco Puro Proporcional -->
   <g>

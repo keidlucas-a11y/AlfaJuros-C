@@ -6,44 +6,44 @@
 
 /* Tokens de cor semânticos. Claro por padrão, escuro com a classe .dark no <html>. */
 :root {
-  --fundo: #f4f7fb;
+  --fundo: #f5f6f1;
   --superficie: #ffffff;
-  --superficie-2: #eef2f7;
-  --borda: #dbe3ee;
-  --texto: #0f172a;
-  --texto-suave: #5b6b82;
-  --marca: #0891b2;
-  --marca-forte: #0e7490;
-  --marca-suave: #e0f7fb;
+  --superficie-2: #eceee6;
+  --borda: #dcdfd3;
+  --texto: #0b1020;
+  --texto-suave: #5a6072;
+  --marca: #4d7c0f;
+  --marca-forte: #3a5e0a;
+  --marca-suave: #eefbd0;
   --sobre-marca: #ffffff;
-  --sucesso: #059669;
-  --sucesso-suave: #e3f8ef;
+  --sucesso: #0e7490;
+  --sucesso-suave: #e0f5fa;
   --alerta: #b45309;
   --alerta-suave: #fdf3e1;
   --perigo: #dc2626;
   --perigo-suave: #fdeaea;
-  --foco: #06b6d4;
+  --foco: #65a30d;
   color-scheme: light;
 }
 
 .dark {
-  --fundo: #070d18;
-  --superficie: #0e1726;
-  --superficie-2: #152134;
-  --borda: #22324a;
-  --texto: #e8eef7;
-  --texto-suave: #93a4bd;
-  --marca: #22d3ee;
-  --marca-forte: #67e8f9;
-  --marca-suave: #0c2c38;
-  --sobre-marca: #04141a;
-  --sucesso: #34d399;
-  --sucesso-suave: #0b2a22;
+  --fundo: #05080f;
+  --superficie: #0b111d;
+  --superficie-2: #121a2a;
+  --borda: #1f2a3e;
+  --texto: #eef2e6;
+  --texto-suave: #8f9bb0;
+  --marca: #c6ff3d;
+  --marca-forte: #dcff85;
+  --marca-suave: #1a2610;
+  --sobre-marca: #0a1200;
+  --sucesso: #22d3ee;
+  --sucesso-suave: #082a33;
   --alerta: #fbbf24;
   --alerta-suave: #2e2410;
-  --perigo: #f87171;
-  --perigo-suave: #321519;
-  --foco: #22d3ee;
+  --perigo: #fb7185;
+  --perigo-suave: #34141c;
+  --foco: #c6ff3d;
   color-scheme: dark;
 }
 
