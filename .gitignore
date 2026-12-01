@@ -11,3 +11,6 @@ supabase/.temp
 
 # Backups do banco (contêm dados de clientes)
 backups/
+
+# Servidor MCP empacotado (gerado por npm run mcp:build)
+dist-mcp

@@ -13,10 +13,14 @@
     "test:watch": "vitest",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "tipos": "node scripts/gerar-tipos.ts",
-    "backup": "node scripts/backup.ts"
+    "backup": "node scripts/backup.ts",
+    "mcp:build": "vite build --config vite.mcp.config.ts",
+    "mcp:login": "npm run mcp:build --silent && node dist-mcp/login.mjs",
+    "mcp": "node dist-mcp/servidor.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",
+    "@modelcontextprotocol/sdk": "1.32.2",
     "@supabase/supabase-js": "^2.112.2",
     "@tanstack/react-query": "^5.108.4",
     "clsx": "^2.1.1",

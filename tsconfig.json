@@ -21,6 +21,6 @@
     "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "scripts", "vite.config.ts", "eslint.config.js"],
+  "include": ["src", "scripts", "mcp", "vite.config.ts", "vite.mcp.config.ts", "eslint.config.js"],
   "exclude": ["legacy", "dist", "node_modules"]
 }
