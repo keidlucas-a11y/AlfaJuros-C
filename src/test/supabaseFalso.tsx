@@ -2,7 +2,7 @@
  * Supabase falso para testes de tela: sessão, login e RPCs controláveis.
  * Uso: vi.mock('@/lib/supabase', () => import('@/test/supabaseFalso').then((m) => m.moduloSupabase));
  */
-import type { ReactNode } from 'react';
+import { StrictMode, type ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router-dom';
@@ -57,11 +57,30 @@ export const supabaseFalso = {
     if (nome === 'situacao_acesso') return { data: supabaseFalso.situacao, error: null };
     return { data: null, error: { code: 'PGRST202', message: `rpc ${nome} não simulada` } };
   }),
-  channel: vi.fn(() => {
-    const canal = { on: () => canal, subscribe: () => canal };
+  // Imita o Supabase real: canal de mesmo nome é reaproveitado, on() depois de subscribe() lança
+  // erro e a remoção só acontece depois (assíncrona).
+  canais: new Map<string, { inscrito: boolean }>(),
+  channel: vi.fn((nome: string) => {
+    const estado = supabaseFalso.canais.get(nome) ?? { inscrito: false };
+    supabaseFalso.canais.set(nome, estado);
+    const canal = {
+      nome,
+      on: () => {
+        if (estado.inscrito) throw new Error(`cannot add \`postgres_changes\` callbacks for realtime:${nome} after \`subscribe()\`.`);
+        return canal;
+      },
+      subscribe: () => {
+        estado.inscrito = true;
+        return canal;
+      },
+    };
     return canal;
   }),
-  removeChannel: vi.fn(async () => 'ok'),
+  removeChannel: vi.fn(async (canal: { nome: string }) => {
+    await Promise.resolve();
+    supabaseFalso.canais.delete(canal.nome);
+    return 'ok';
+  }),
   emitir(evento: string, sessao: Session | null) {
     supabaseFalso.sessao = sessao;
     supabaseFalso.ouvintes.forEach((o) => o(evento, sessao));
@@ -69,6 +88,7 @@ export const supabaseFalso = {
   reiniciar() {
     supabaseFalso.sessao = null;
     supabaseFalso.ouvintes.clear();
+    supabaseFalso.canais.clear();
     supabaseFalso.situacao = { tem_acesso: true, motivo: 'TESTE', status: 'TESTE', plano: null, termina_em: '2099-01-01T00:00:00Z', agora: '2098-12-29T00:00:00Z' };
     vi.clearAllMocks();
   },
@@ -83,13 +103,16 @@ export const moduloSupabase = {
 export function renderizarApp(rotas: RouteObject[], endereco: string, extra?: ReactNode) {
   const roteador = createMemoryRouter(rotas, { initialEntries: [endereco] });
   const clienteQuery = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  // StrictMode igual ao main.tsx: monta tudo duas vezes e expõe efeitos mal limpos.
   const resultado = render(
-    <QueryClientProvider client={clienteQuery}>
-      <ProvedorFeedback>
-        <RouterProvider router={roteador} />
-        {extra}
-      </ProvedorFeedback>
-    </QueryClientProvider>,
+    <StrictMode>
+      <QueryClientProvider client={clienteQuery}>
+        <ProvedorFeedback>
+          <RouterProvider router={roteador} />
+          {extra}
+        </ProvedorFeedback>
+      </QueryClientProvider>
+    </StrictMode>,
   );
   return { ...resultado, roteador };
 }

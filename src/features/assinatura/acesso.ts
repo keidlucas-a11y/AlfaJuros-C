@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import { getSupabase } from '@/lib/supabase';
+import { useRealtime } from '@/lib/realtime';
 import { useUsuario } from '@/features/auth/sessao';
 
 export const esquemaSituacao = z.object({
@@ -42,17 +42,9 @@ export function useSituacaoAcesso() {
   const usuario = useUsuario();
   const clienteQuery = useQueryClient();
 
-  useEffect(() => {
-    const canal = getSupabase()
-      .channel(`assinatura-${usuario.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'assinaturas', filter: `owner_id=eq.${usuario.id}` }, () =>
-        clienteQuery.invalidateQueries({ queryKey: CHAVE_SITUACAO }),
-      )
-      .subscribe();
-    return () => {
-      void getSupabase().removeChannel(canal);
-    };
-  }, [usuario.id, clienteQuery]);
+  useRealtime('assinaturas', `owner_id=eq.${usuario.id}`, () => {
+    void clienteQuery.invalidateQueries({ queryKey: CHAVE_SITUACAO });
+  });
 
   return useQuery({
     queryKey: CHAVE_SITUACAO,

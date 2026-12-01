@@ -29,6 +29,11 @@ export function PaginaErro() {
     <div role="alert" className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-20 text-center">
       <p className="text-lg font-bold">Algo deu errado nesta tela</p>
       <p className="text-sm text-texto-suave">Nenhuma operação foi registrada. Recarregue a página e tente de novo.</p>
+      {import.meta.env.DEV && (
+        <pre className="max-w-full overflow-auto rounded-xl bg-superficie-2 p-3 text-left text-xs text-perigo">
+          {erro instanceof Error ? `${erro.message}\n\n${erro.stack ?? ''}` : JSON.stringify(erro, null, 2)}
+        </pre>
+      )}
       <button type="button" onClick={() => window.location.reload()} className="text-sm font-semibold text-marca hover:underline">
         Recarregar
       </button>
