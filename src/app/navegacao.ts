@@ -1,6 +1,6 @@
 import {
   Banknote, BarChart3, Calculator, Cog, DatabaseBackup, FileClock, Handshake, LayoutDashboard, Megaphone, Package,
-  ScanSearch, UserCircle, Users, Wallet, CreditCard, type LucideIcon,
+  UserCircle, Users, Wallet, CreditCard, type LucideIcon,
 } from 'lucide-react';
 
 export interface ItemNavegacao {
@@ -38,7 +38,6 @@ export const NAVEGACAO: GrupoNavegacao[] = [
     titulo: 'Ferramentas',
     itens: [
       { caminho: '/simulador', rotulo: 'Simulador', icone: Calculator, etapa: 5 },
-      { caminho: '/analise-credito', rotulo: 'Análise de crédito', icone: ScanSearch, etapa: 5 },
       { caminho: '/relatorios', rotulo: 'Relatórios', icone: BarChart3, etapa: 7 },
     ],
   },
