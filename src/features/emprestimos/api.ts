@@ -96,6 +96,15 @@ export function usePagamentos(emprestimoId: string) {
   });
 }
 
+/** Todos os pagamentos da conta (painel e relatórios filtram estornos e período). */
+export function usePagamentosTodos() {
+  useEmprestimosAoVivo();
+  return useQuery({
+    queryKey: [...CHAVES_EMPRESTIMOS.todos, 'pagamentos-todos'] as const,
+    queryFn: () => buscarTodas<Pagamento>(() => getSupabase().from('pagamentos').select('*').order('data_pagamento').order('id')),
+  });
+}
+
 // ---------------------------------------------------------------------------
 // Operações (RPCs)
 

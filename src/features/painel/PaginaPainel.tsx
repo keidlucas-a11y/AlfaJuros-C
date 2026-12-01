@@ -1,28 +1,18 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { AlertTriangle, ArrowRight, CalendarClock, Plus } from 'lucide-react';
 import { CabecalhoPagina, Cartao, Esqueleto, EstadoErro, EstadoVazio, Etiqueta, Valor } from '@/components/ui/Exibicao';
 import { cn } from '@/lib/cn';
-import { buscarTodas } from '@/lib/consultas';
 import { hoje } from '@/lib/datas';
 import { centavos } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
-import { getSupabase } from '@/lib/supabase';
 import { useNomeUsuario } from '@/features/auth/sessao';
 import { useLancamentos } from '@/features/caixa/api';
 import { useParcelasAbertas } from '@/features/cobrancas/api';
-import { CHAVES_EMPRESTIMOS, useResumosEmprestimos, type Pagamento } from '@/features/emprestimos/api';
+import { usePagamentosTodos, useResumosEmprestimos } from '@/features/emprestimos/api';
 import { nomeContrato } from '@/features/emprestimos/rotulos';
 import { GraficoRecebido } from './GraficoRecebido';
 import { calcularIndicadores } from './indicadores';
-
-function usePagamentos() {
-  return useQuery({
-    queryKey: [...CHAVES_EMPRESTIMOS.todos, 'pagamentos-todos'] as const,
-    queryFn: () => buscarTodas<Pagamento>(() => getSupabase().from('pagamentos').select('*').order('data_pagamento').order('id')),
-  });
-}
 
 function Numero({ rotulo, valor, detalhe, tom, para, rotuloAria }: { rotulo: string; valor: number; detalhe?: ReactNode; tom?: 'perigo' | 'sucesso'; para?: string; rotuloAria?: string }) {
   const conteudo = (
@@ -53,7 +43,7 @@ export function PaginaPainel() {
   const nomeCompleto = useNomeUsuario();
   const contratos = useResumosEmprestimos();
   const parcelas = useParcelasAbertas();
-  const pagamentos = usePagamentos();
+  const pagamentos = usePagamentosTodos();
   const lancamentos = useLancamentos();
   const dataHoje = hoje();
 
