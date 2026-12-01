@@ -1,9 +1,9 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownCircle, ArrowUpCircle, ChevronLeft, ChevronRight, Plus, Search, Trash2 } from 'lucide-react';
+import { ArrowDownCircle, ArrowUpCircle, ChevronLeft, ChevronRight, Landmark, Plus, Scale, Search, Trash2 } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CampoMoeda, CampoSelecao, CampoTexto } from '@/components/ui/Campo';
-import { CabecalhoPagina, Cartao, EsqueletoLista, EstadoErro, EstadoVazio, Valor } from '@/components/ui/Exibicao';
+import { CabecalhoPagina, Cartao, EsqueletoLista, EstadoErro, EstadoVazio, Indicador, Valor, ValorAnimado } from '@/components/ui/Exibicao';
 import { useAvisos } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
 import { cn } from '@/lib/cn';
@@ -84,35 +84,37 @@ export function PaginaCaixa() {
         <EstadoErro mensagem={mensagemDeErro(consulta.error)} aoTentarDeNovo={() => consulta.refetch()} />
       ) : (
         <>
-          <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Cartao className={cn(saldoAtual < 0 && 'border-perigo/40')}>
-              <p className="text-sm text-texto-suave">Saldo em caixa hoje</p>
-              <p className={cn('mt-1 text-2xl font-extrabold', saldoAtual < 0 && 'text-perigo')} aria-label="Saldo em caixa hoje">
-                {saldoAtual < 0 && '− '}
-                <Valor centavos={centavos(Math.abs(saldoAtual))} />
-              </p>
-              {saldoAtual < 0 && <p className="text-xs text-perigo">Saiu mais do que entrou: lance seus aportes.</p>}
-            </Cartao>
-            <Cartao>
-              <p className="text-sm text-texto-suave">Entradas no mês</p>
-              <p className="mt-1 text-2xl font-extrabold text-sucesso">
-                <Valor centavos={centavos(resumo.entradas)} />
-              </p>
-            </Cartao>
-            <Cartao>
-              <p className="text-sm text-texto-suave">Saídas no mês</p>
-              <p className="mt-1 text-2xl font-extrabold text-perigo">
-                <Valor centavos={centavos(resumo.saidas)} />
-              </p>
-            </Cartao>
-            <Cartao>
-              <p className="text-sm text-texto-suave">Resultado do mês</p>
-              <p className={cn('mt-1 text-2xl font-extrabold', resumo.resultado < 0 && 'text-perigo')}>
-                {resumo.resultado < 0 && '− '}
-                <Valor centavos={centavos(Math.abs(resumo.resultado))} />
-              </p>
-              <p className="text-xs text-texto-suave">Entradas − saídas (inclui dinheiro emprestado)</p>
-            </Cartao>
+          <div className="cascata mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <Indicador
+              rotulo="Saldo em caixa hoje"
+              cor="lima"
+              icone={<Landmark />}
+              destaque={saldoAtual < 0 ? 'perigo' : undefined}
+              valor={<>{saldoAtual < 0 && '− '}
+                <ValorAnimado centavos={centavos(Math.abs(saldoAtual))} /></>}
+              detalhe={saldoAtual < 0 ? 'Saiu mais do que entrou: lance seus aportes.' : 'Disponível para emprestar'}
+            />
+            <Indicador
+              rotulo="Entradas no mês"
+              cor="ciano"
+              icone={<ArrowDownCircle />}
+              valor={<><ValorAnimado centavos={centavos(resumo.entradas)} /></>}
+            />
+            <Indicador
+              rotulo="Saídas no mês"
+              cor="rosa"
+              icone={<ArrowUpCircle />}
+              valor={<><ValorAnimado centavos={centavos(resumo.saidas)} /></>}
+            />
+            <Indicador
+              rotulo="Resultado do mês"
+              cor="azul"
+              icone={<Scale />}
+              destaque={resumo.resultado < 0 ? 'perigo' : undefined}
+              valor={<>{resumo.resultado < 0 && '− '}
+                <ValorAnimado centavos={centavos(Math.abs(resumo.resultado))} /></>}
+              detalhe={<>Entradas − saídas (inclui dinheiro emprestado)</>}
+            />
           </div>
 
           <div className="mb-4 flex items-center justify-between gap-2">

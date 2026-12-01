@@ -1,9 +1,9 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { AlertTriangle, CalendarClock, CalendarDays, MessageCircle, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CampoArea, CampoSelecao, CampoTexto } from '@/components/ui/Campo';
-import { CabecalhoPagina, Cartao, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Valor } from '@/components/ui/Exibicao';
+import { CabecalhoPagina, Cartao, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Indicador, Valor, ValorAnimado } from '@/components/ui/Exibicao';
 import { useAvisos, useConfirmar } from '@/components/ui/Feedback';
 import { Modal } from '@/components/ui/Modal';
 import { cn } from '@/lib/cn';
@@ -120,16 +120,18 @@ function Fila() {
 
   return (
     <>
-      <div className="mb-5 grid gap-3 sm:grid-cols-3">
+      <div className="cascata mb-5 grid gap-3 sm:grid-cols-3">
         {(['ATRASADAS', 'HOJE', 'PROXIMOS'] as const).map((f) => (
           <button key={f} type="button" onClick={() => setFiltro(f)} className="text-left">
-            <Cartao className={cn(filtro === f && 'border-marca', f === 'ATRASADAS' && totais.ATRASADAS.qtd > 0 && 'border-perigo/40')}>
-              <p className="text-sm text-texto-suave">{FILTROS.find((x) => x.valor === f)!.rotulo}</p>
-              <p className={cn('mt-1 text-2xl font-extrabold', f === 'ATRASADAS' && totais.ATRASADAS.qtd > 0 && 'text-perigo')}>
-                <Valor centavos={centavos(totais[f].valor)} />
-              </p>
-              <p className="text-xs text-texto-suave">{totais[f].qtd === 1 ? '1 parcela' : `${totais[f].qtd} parcelas`}</p>
-            </Cartao>
+            <Indicador
+              rotulo={FILTROS.find((x) => x.valor === f)!.rotulo}
+              cor={f === 'ATRASADAS' ? 'rosa' : f === 'HOJE' ? 'ambar' : 'ciano'}
+              icone={f === 'ATRASADAS' ? <AlertTriangle /> : f === 'HOJE' ? <CalendarClock /> : <CalendarDays />}
+              destaque={f === 'ATRASADAS' && totais.ATRASADAS.qtd > 0 ? 'perigo' : undefined}
+              valor={<ValorAnimado centavos={centavos(totais[f].valor)} />}
+              detalhe={totais[f].qtd === 1 ? '1 parcela' : `${totais[f].qtd} parcelas`}
+              className={cn(filtro === f && 'brilho-neon border-marca/50')}
+            />
           </button>
         ))}
       </div>
@@ -159,7 +161,7 @@ function Fila() {
           descricao={filtro === 'ATRASADAS' ? 'Tudo em dia. Confira as que vencem hoje e nos próximos dias.' : 'Escolha outro filtro ou confira a busca.'}
         />
       ) : (
-        <ul className="flex flex-col gap-2" aria-label="Parcelas para cobrar">
+        <ul className="cascata flex flex-col gap-2" aria-label="Parcelas para cobrar">
           {lista.map((item) => {
             const { parcela: p, contrato: c } = item;
             const reg = ultimo.get(p.id);
@@ -228,7 +230,7 @@ function Historico() {
   if (registros.data.length === 0) return <EstadoVazio titulo="Nenhuma cobrança registrada" descricao="Cada mensagem enviada ou contato registrado aparece aqui." />;
 
   return (
-    <ul className="flex flex-col gap-2" aria-label="Histórico de cobranças">
+    <ul className="cascata flex flex-col gap-2" aria-label="Histórico de cobranças">
       {registros.data.map((r) => {
         const c = r.emprestimo_id ? porId.get(r.emprestimo_id) : undefined;
         const promessa = paraDataISO(r.promessa_pagamento);

@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search } from 'lucide-react';
-import { CabecalhoPagina, Cartao, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Valor } from '@/components/ui/Exibicao';
+import { AlertTriangle, HandCoins, Handshake, Plus, Search } from 'lucide-react';
+import { CabecalhoPagina, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Indicador, Valor, ValorAnimado } from '@/components/ui/Exibicao';
 import { Tabela, type Coluna } from '@/components/ui/Tabela';
 import { cn } from '@/lib/cn';
 import { formatarDataBR, hoje, paraDataISO } from '@/lib/datas';
@@ -113,28 +113,29 @@ export function PaginaAcordos() {
       />
 
       {acordos.length > 0 && (
-        <div className="mb-5 grid gap-3 sm:grid-cols-3">
-          <Cartao>
-            <p className="text-sm text-texto-suave">A receber em acordos</p>
-            <p className="mt-1 text-2xl font-extrabold">
-              <Valor centavos={centavos(totais.aReceber)} />
-            </p>
-            <p className="text-xs text-texto-suave">{totais.ativos === 1 ? '1 acordo ativo' : `${totais.ativos} acordos ativos`}</p>
-          </Cartao>
-          <Cartao>
-            <p className="text-sm text-texto-suave">Já recebido</p>
-            <p className="mt-1 text-2xl font-extrabold">
-              <Valor centavos={centavos(totais.recebido)} />
-            </p>
-            <p className="text-xs text-texto-suave">Entradas + parcelas pagas</p>
-          </Cartao>
-          <Cartao className={totais.atrasados > 0 ? 'border-perigo/40' : undefined}>
-            <p className="text-sm text-texto-suave">Acordos em atraso</p>
-            <p className={cn('mt-1 text-2xl font-extrabold', totais.atrasados > 0 && 'text-perigo')}>
-              <Valor centavos={centavos(totais.emAtraso)} />
-            </p>
-            <p className="text-xs text-texto-suave">{totais.atrasados === 1 ? '1 acordo' : `${totais.atrasados} acordos`} com multa e juros de hoje</p>
-          </Cartao>
+        <div className="cascata mb-5 grid gap-3 sm:grid-cols-3">
+          <Indicador
+            rotulo="A receber em acordos"
+            cor="ambar"
+            icone={<Handshake />}
+            valor={<><ValorAnimado centavos={centavos(totais.aReceber)} /></>}
+            detalhe={<>{totais.ativos === 1 ? '1 acordo ativo' : `${totais.ativos} acordos ativos`}</>}
+          />
+          <Indicador
+            rotulo="Já recebido"
+            cor="lima"
+            icone={<HandCoins />}
+            valor={<><ValorAnimado centavos={centavos(totais.recebido)} /></>}
+            detalhe={<>Entradas + parcelas pagas</>}
+          />
+          <Indicador
+            rotulo="Acordos em atraso"
+            cor="rosa"
+            icone={<AlertTriangle />}
+            destaque={totais.atrasados > 0 ? 'perigo' : undefined}
+            valor={<><ValorAnimado centavos={centavos(totais.emAtraso)} /></>}
+            detalhe={<>{totais.atrasados === 1 ? '1 acordo' : `${totais.atrasados} acordos`} com multa e juros de hoje</>}
+          />
         </div>
       )}
 

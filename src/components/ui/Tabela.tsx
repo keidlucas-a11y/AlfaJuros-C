@@ -67,7 +67,7 @@ export function Tabela<T>({ colunas, linhas, chaveLinha, aoClicarLinha, rotulo }
         </table>
       </div>
 
-      <ul className="flex flex-col gap-2 md:hidden" aria-label={rotulo}>
+      <ul className="cascata flex flex-col gap-2 md:hidden" aria-label={rotulo}>
         {linhas.map((linha) => {
           const conteudo = (
             <>

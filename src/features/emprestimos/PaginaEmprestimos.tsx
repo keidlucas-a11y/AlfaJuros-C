@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Plus, Search } from 'lucide-react';
-import { CabecalhoPagina, Cartao, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Valor } from '@/components/ui/Exibicao';
+import { AlertTriangle, Plus, Search, TrendingUp, Wallet } from 'lucide-react';
+import { CabecalhoPagina, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Indicador, Valor, ValorAnimado } from '@/components/ui/Exibicao';
 import { Tabela, type Coluna } from '@/components/ui/Tabela';
 import { cn } from '@/lib/cn';
 import { formatarDataBR, hoje, paraDataISO } from '@/lib/datas';
@@ -132,28 +132,29 @@ export function PaginaEmprestimos() {
       />
 
       {consulta.data && consulta.data.length > 0 && (
-        <div className="mb-5 grid gap-3 sm:grid-cols-3">
-          <Cartao>
-            <p className="text-sm text-texto-suave">A receber (contratos ativos)</p>
-            <p className="mt-1 text-2xl font-extrabold">
-              <Valor centavos={centavos(totais.aReceber)} />
-            </p>
-            <p className="text-xs text-texto-suave">{totais.ativos} contratos</p>
-          </Cartao>
-          <Cartao>
-            <p className="text-sm text-texto-suave">Capital na rua</p>
-            <p className="mt-1 text-2xl font-extrabold">
-              <Valor centavos={centavos(totais.capital)} />
-            </p>
-            <p className="text-xs text-texto-suave">Principal ainda não devolvido</p>
-          </Cartao>
-          <Cartao className={totais.atrasados > 0 ? 'border-perigo/40' : undefined}>
-            <p className="text-sm text-texto-suave">Em atraso</p>
-            <p className={cn('mt-1 text-2xl font-extrabold', totais.atrasados > 0 && 'text-perigo')}>
-              <Valor centavos={centavos(totais.emAtraso)} />
-            </p>
-            <p className="text-xs text-texto-suave">{totais.atrasados === 1 ? '1 contrato' : `${totais.atrasados} contratos`} com multa e juros de hoje</p>
-          </Cartao>
+        <div className="cascata mb-5 grid gap-3 sm:grid-cols-3">
+          <Indicador
+            rotulo="A receber (contratos ativos)"
+            cor="ciano"
+            icone={<TrendingUp />}
+            valor={<><ValorAnimado centavos={centavos(totais.aReceber)} /></>}
+            detalhe={<>{totais.ativos} contratos</>}
+          />
+          <Indicador
+            rotulo="Capital na rua"
+            cor="azul"
+            icone={<Wallet />}
+            valor={<><ValorAnimado centavos={centavos(totais.capital)} /></>}
+            detalhe={<>Principal ainda não devolvido</>}
+          />
+          <Indicador
+            rotulo="Em atraso"
+            cor="rosa"
+            icone={<AlertTriangle />}
+            destaque={totais.atrasados > 0 ? 'perigo' : undefined}
+            valor={<><ValorAnimado centavos={centavos(totais.emAtraso)} /></>}
+            detalhe={<>{totais.atrasados === 1 ? '1 contrato' : `${totais.atrasados} contratos`} com multa e juros de hoje</>}
+          />
         </div>
       )}
 

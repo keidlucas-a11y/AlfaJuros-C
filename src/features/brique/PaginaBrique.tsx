@@ -1,7 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { HandCoins, Plus, Search, ShoppingBag } from 'lucide-react';
+import { CalendarClock, HandCoins, Package, Plus, Search, ShoppingBag, TrendingUp } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
-import { CabecalhoPagina, Cartao, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Valor } from '@/components/ui/Exibicao';
+import { CabecalhoPagina, Cartao, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Indicador, Valor, ValorAnimado } from '@/components/ui/Exibicao';
 import { Tabela, type Coluna } from '@/components/ui/Tabela';
 import { cn } from '@/lib/cn';
 import { diferencaEmDias, formatarDataBR, hoje, paraDataISO } from '@/lib/datas';
@@ -174,38 +174,38 @@ export function PaginaBrique() {
       ) : (
         <>
           {resumo && (
-            <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <Cartao>
-                <p className="text-sm text-texto-suave">Investido em estoque</p>
-                <p className="mt-1 text-2xl font-extrabold">
-                  <Valor centavos={centavos(resumo.custoDoEstoque)} />
-                </p>
-                <p className="text-xs text-texto-suave">{resumo.unidadesEmEstoque === 1 ? '1 unidade' : `${resumo.unidadesEmEstoque} unidades`}</p>
-              </Cartao>
-              <Cartao>
-                <p className="text-sm text-texto-suave">Total vendido</p>
-                <p className="mt-1 text-2xl font-extrabold">
-                  <Valor centavos={centavos(resumo.vendido)} />
-                </p>
-              </Cartao>
-              <Cartao>
-                <p className="text-sm text-texto-suave">Lucro das vendas</p>
-                <p className={cn('mt-1 text-2xl font-extrabold', resumo.lucro < 0 ? 'text-perigo' : 'text-sucesso')} aria-label="Lucro das vendas">
-                  {resumo.lucro < 0 && '− '}
-                  <Valor centavos={centavos(Math.abs(resumo.lucro))} />
-                </p>
-              </Cartao>
-              <Cartao className={cn(resumo.atrasado > 0 && 'border-perigo/40')}>
-                <p className="text-sm text-texto-suave">A receber</p>
-                <p className="mt-1 text-2xl font-extrabold">
-                  <Valor centavos={centavos(resumo.aReceber)} />
-                </p>
-                {resumo.atrasado > 0 && (
+            <div className="cascata mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Indicador
+                rotulo="Investido em estoque"
+                cor="violeta"
+                icone={<Package />}
+                valor={<><ValorAnimado centavos={centavos(resumo.custoDoEstoque)} /></>}
+                detalhe={<>{resumo.unidadesEmEstoque === 1 ? '1 unidade' : `${resumo.unidadesEmEstoque} unidades`}</>}
+              />
+              <Indicador
+                rotulo="Total vendido"
+                cor="ciano"
+                icone={<ShoppingBag />}
+                valor={<><ValorAnimado centavos={centavos(resumo.vendido)} /></>}
+              />
+              <Indicador
+                rotulo="Lucro das vendas"
+                cor="lima"
+                icone={<TrendingUp />}
+                valor={<>{resumo.lucro < 0 && '− '}
+                  <ValorAnimado centavos={centavos(Math.abs(resumo.lucro))} /></>}
+              />
+              <Indicador
+                rotulo="A receber"
+                cor="ambar"
+                icone={<CalendarClock />}
+                valor={<><ValorAnimado centavos={centavos(resumo.aReceber)} /></>}
+                detalhe={<>{resumo.atrasado > 0 && (
                   <p className="text-xs text-perigo">
                     <Valor centavos={centavos(resumo.atrasado)} /> em atraso
                   </p>
-                )}
-              </Cartao>
+                )}</>}
+              />
             </div>
           )}
 
@@ -271,7 +271,7 @@ export function PaginaBrique() {
             (aReceber.length === 0 ? (
               <EstadoVazio titulo="Nada a receber" descricao="As parcelas das vendas parceladas aparecem aqui." />
             ) : (
-              <ul className="flex flex-col gap-2" aria-label="Parcelas a receber">
+              <ul className="cascata flex flex-col gap-2" aria-label="Parcelas a receber">
                 {aReceber.map((p) => {
                   const v = vendasPorId.get(p.venda_id)!;
                   const atraso = diferencaEmDias(paraDataISO(p.vencimento)!, dataHoje);
