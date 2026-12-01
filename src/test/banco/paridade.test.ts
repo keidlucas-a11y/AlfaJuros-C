@@ -291,3 +291,59 @@ it('acordos: dívida, parcelas e taxa do banco == cálculo da tela', async () =>
     });
   }
 }, 120_000);
+
+it('brique: venda (total, custo e parcelas) do banco == cálculo da tela', async () => {
+  const { calcularVenda, custoProporcional } = await import('@/features/brique/brique');
+  const r = aleatorio(5);
+  for (let caso = 0; caso < 40; caso++) {
+    const quantidade = r.inteiro(1, 20);
+    const produto = await b.rpc<{ produto_id: string }>(usuario, 'criar_produto_brique', {
+      p_chave: chave(),
+      p_nome: `Produto ${caso}`,
+      p_quantidade: quantidade,
+      p_custo_unitario: r.inteiro(0, 500_000),
+      p_frete: r.chance(0.5) ? r.inteiro(0, 10_000) : 0,
+      p_outras_despesas: r.chance(0.3) ? r.inteiro(0, 5_000) : 0,
+      p_data_compra: '2025-01-05',
+    });
+    const [prod] = await b.consultar<{ custo_total: number; quantidade: number }>(usuario, 'SELECT custo_total, quantidade FROM brique_produtos WHERE id = $1', [
+      produto.produto_id,
+    ]);
+    const qtd = r.inteiro(1, quantidade);
+    const preco = r.inteiro(100, 800_000);
+    const desconto = r.chance(0.3) ? r.inteiro(0, Math.floor((qtd * preco) / 2)) : 0;
+    const parcelado = r.chance(0.6);
+    const bruto = qtd * preco - desconto;
+    const entrada = parcelado && r.chance(0.5) ? r.inteiro(0, bruto - 1) : 0;
+    const taxa = parcelado ? r.taxa() : 0;
+    const parcelas = r.inteiro(1, 12);
+    const esperado = calcularVenda({
+      quantidade: qtd,
+      precoUnitario: centavos(preco),
+      desconto: centavos(desconto),
+      tipo: parcelado ? 'PARCELADO' : 'A_VISTA',
+      entrada: centavos(entrada),
+      taxa,
+      parcelas,
+    });
+    const venda = await b.rpc<{ venda_id: string; valor_total: number }>(usuario, 'vender_brique', {
+      p_chave: chave(),
+      p_produto_id: produto.produto_id,
+      p_quantidade: qtd,
+      p_preco_unitario: preco,
+      p_tipo_pagamento: parcelado ? 'PARCELADO' : 'A_VISTA',
+      p_forma: 'PIX',
+      p_cliente_nome: 'Comprador',
+      p_data: '2025-01-10',
+      p_desconto: desconto,
+      ...(parcelado
+        ? { p_entrada: entrada, p_taxa_juros: taxa, p_quantidade_parcelas: parcelas, p_periodicidade: 'MENSAL', p_primeiro_vencimento: '2025-02-10' }
+        : {}),
+    });
+    expect(Number(venda.valor_total)).toBe(esperado.total);
+    const [v] = await b.consultar<{ custo_proporcional: number }>(usuario, 'SELECT custo_proporcional FROM brique_vendas WHERE id = $1', [venda.venda_id]);
+    expect(Number(v!.custo_proporcional)).toBe(custoProporcional({ custo_total: Number(prod!.custo_total), quantidade: Number(prod!.quantidade) }, qtd));
+    const ps = await b.consultar<{ valor: number }>(usuario, 'SELECT valor FROM brique_parcelas WHERE venda_id = $1 ORDER BY numero', [venda.venda_id]);
+    expect(ps.map((p) => Number(p.valor))).toEqual(esperado.parcelas);
+  }
+}, 120_000);
