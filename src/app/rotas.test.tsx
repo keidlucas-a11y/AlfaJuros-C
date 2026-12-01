@@ -1,0 +1,99 @@
+import { act, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderizarApp, sessaoFalsa, supabaseFalso } from '@/test/supabaseFalso';
+import { rotas } from './App';
+
+vi.mock('@/lib/supabase', () => import('@/test/supabaseFalso').then((m) => m.moduloSupabase));
+
+beforeEach(() => supabaseFalso.reiniciar());
+
+describe('proteção das rotas', () => {
+  it('sem login, qualquer tela leva ao login e depois volta para ela', async () => {
+    const { roteador } = renderizarApp(rotas, '/emprestimos');
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/entrar');
+
+    supabaseFalso.auth.signInWithPassword.mockImplementationOnce(async () => {
+      supabaseFalso.emitir('SIGNED_IN', sessaoFalsa());
+      return { data: {}, error: null };
+    });
+    await userEvent.type(screen.getByLabelText('E-mail'), 'Dono@Teste.com ');
+    await userEvent.type(screen.getByLabelText('Senha'), 'segredo123');
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }));
+
+    expect(supabaseFalso.auth.signInWithPassword).toHaveBeenCalledWith({ email: 'dono@teste.com', password: 'segredo123' });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Empréstimos' })).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe('/emprestimos');
+  });
+
+  it('logado: cada módulo tem URL própria e rota desconhecida mostra 404', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    const { unmount } = renderizarApp(rotas, '/caixa');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Caixa' })).toBeInTheDocument();
+    unmount();
+    renderizarApp(rotas, '/nao-existe');
+    expect(await screen.findByText('Página não encontrada')).toBeInTheDocument();
+  });
+
+  it('logado não vê o login: vai direto para o sistema', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    const { roteador } = renderizarApp(rotas, '/entrar');
+    await waitFor(() => expect(roteador.state.location.pathname).toBe('/'));
+  });
+
+  it('sair limpa a sessão e volta ao login', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    const { roteador } = renderizarApp(rotas, '/clientes');
+    await screen.findByRole('heading', { level: 1, name: 'Clientes' });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Sair da conta' })[0]!);
+    await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
+    await waitFor(() => expect(roteador.state.location.pathname).toBe('/entrar'));
+  });
+
+  it('link de recuperação abre a tela de nova senha', async () => {
+    const { roteador } = renderizarApp(rotas, '/entrar');
+    await screen.findByRole('heading', { name: 'Entrar' });
+    act(() => supabaseFalso.emitir('PASSWORD_RECOVERY', sessaoFalsa()));
+    await waitFor(() => expect(roteador.state.location.pathname).toBe('/redefinir-senha'));
+    expect(await screen.findByRole('heading', { name: 'Nova senha' })).toBeInTheDocument();
+  });
+});
+
+describe('assinatura', () => {
+  it('teste grátis: aviso com dias restantes no topo', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    renderizarApp(rotas, '/');
+    expect(await screen.findByText('Teste grátis: 3 dias restantes.')).toBeInTheDocument();
+  });
+
+  it('sem acesso: qualquer tela mostra os planos, com link de checkout já preenchido', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    supabaseFalso.situacao = { tem_acesso: false, motivo: 'TESTE_EXPIRADO', status: 'TESTE', plano: null, termina_em: '2026-01-01T00:00:00Z' };
+    renderizarApp(rotas, '/emprestimos');
+    expect(await screen.findByRole('heading', { name: 'Seu acesso está pausado' })).toBeInTheDocument();
+    expect(screen.getByText('Seu teste grátis terminou.')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /Assinar Anual/ });
+    const url = new URL(link.getAttribute('href')!);
+    expect(url.origin + url.pathname).toBe('https://pay.cakto.com.br/fvrdvxb_1132529');
+    expect(url.searchParams.get('email')).toBe('dono@teste.com');
+    expect(url.searchParams.get('sck')).toBe('11111111-1111-4111-8111-111111111111');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('vitalício: não oferece planos', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    supabaseFalso.situacao = { tem_acesso: true, motivo: 'VITALICIA', status: 'ATIVA', plano: 'VITALICIO', termina_em: null };
+    renderizarApp(rotas, '/assinatura');
+    expect(await screen.findByText('Plano Vitalício ativo. Seu acesso não expira.')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Assinar/ })).not.toBeInTheDocument();
+  });
+
+  it('erro ao consultar a assinatura mostra mensagem em português e permite tentar de novo', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    supabaseFalso.rpc.mockImplementationOnce(async () => ({ data: null, error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch' } }));
+    renderizarApp(rotas, '/');
+    expect(await screen.findByText(/Sem conexão com o servidor/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Tentar de novo/i }));
+    expect(await screen.findByText('Teste grátis: 3 dias restantes.')).toBeInTheDocument();
+  });
+});

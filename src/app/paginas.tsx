@@ -36,6 +36,18 @@ export function PaginaErro() {
   );
 }
 
+/** Build sem as variáveis do Supabase: explica o que falta em vez de quebrar. */
+export function PaginaSemConfiguracao() {
+  return (
+    <div role="alert" className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-20 text-center">
+      <p className="text-lg font-bold">Sistema sem configuração</p>
+      <p className="text-sm text-texto-suave">
+        Faltam VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY no arquivo .env (veja .env.example). Depois de preencher, reinicie o servidor.
+      </p>
+    </div>
+  );
+}
+
 export function PaginaNaoEncontrada() {
   return (
     <div className="flex flex-col items-center gap-3 py-20 text-center">

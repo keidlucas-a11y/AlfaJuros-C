@@ -1173,6 +1173,7 @@ export type Database = {
       receber_brique: { Args: { p_chave: string; p_parcela_id: string; p_valor: number; p_forma: string; p_data?: string; p_observacao?: string }; Returns: Json };
       registrar_pagamento: { Args: { p_chave: string; p_parcela_id: string; p_modo: string; p_forma: string; p_valor?: number; p_data?: string; p_isentar_multa?: boolean; p_isentar_juros?: boolean; p_observacao?: string }; Returns: Json };
       rejeitar_emprestimo: { Args: { p_emprestimo_id: string; p_motivo: string }; Returns: Json };
+      situacao_acesso: { Args: Record<PropertyKey, never>; Returns: Json };
       vencimento_parcela: { Args: { p_primeiro: string; p_indice: number; p_periodicidade: string }; Returns: string };
       vender_brique: { Args: { p_chave: string; p_produto_id: string; p_quantidade: number; p_preco_unitario: number; p_tipo_pagamento: string; p_forma: string; p_cliente_id?: string; p_cliente_nome?: string; p_cliente_telefone?: string; p_data?: string; p_desconto?: number; p_frete_vendedor?: number; p_outras_despesas?: number; p_entrada?: number; p_taxa_juros?: number; p_quantidade_parcelas?: number; p_periodicidade?: string; p_primeiro_vencimento?: string; p_observacoes?: string }; Returns: Json };
     };

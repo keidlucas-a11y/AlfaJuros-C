@@ -1,8 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Menu, Moon, Sun, X } from 'lucide-react';
+import { LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { aplicarTema, assinarTema, temaAtual } from '@/lib/preferencias';
+import { useConfirmar } from '@/components/ui/Feedback';
+import { sair, useNomeUsuario, useUsuario } from '@/features/auth/sessao';
+import { AvisoAssinatura } from '@/features/assinatura/paginas';
 import { NAVEGACAO, TODOS_ITENS } from './navegacao';
 
 function Marca() {
@@ -30,6 +33,37 @@ function BotaoTema() {
     >
       {escuro ? <Sun className="size-5" /> : <Moon className="size-5" />}
     </button>
+  );
+}
+
+function MenuUsuario() {
+  const usuario = useUsuario();
+  const nome = useNomeUsuario();
+  const confirmar = useConfirmar();
+  const iniciais = nome
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
+  const pedirSaida = async () => {
+    if (await confirmar({ titulo: 'Sair da conta?', mensagem: 'Você vai precisar entrar de novo com e-mail e senha.', confirmar: 'Sair' })) {
+      await sair();
+    }
+  };
+  return (
+    <div className="mt-auto flex items-center gap-3 rounded-2xl border border-borda px-3 py-2.5">
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-marca-suave text-sm font-bold text-marca-forte" aria-hidden>
+        {iniciais || '?'}
+      </span>
+      <div className="min-w-0 flex-1 leading-tight">
+        <p className="truncate text-sm font-semibold">{nome}</p>
+        <p className="truncate text-xs text-texto-suave">{usuario.email}</p>
+      </div>
+      <button type="button" onClick={pedirSaida} className="rounded-xl p-2 text-texto-suave hover:bg-superficie-2 hover:text-perigo" aria-label="Sair da conta" title="Sair">
+        <LogOut className="size-4" />
+      </button>
+    </div>
   );
 }
 
@@ -88,6 +122,7 @@ export function Layout() {
           <BotaoTema />
         </div>
         <ListaNavegacao />
+        <MenuUsuario />
       </aside>
 
       <div className="flex min-w-0 flex-col">
@@ -109,6 +144,7 @@ export function Layout() {
         </header>
 
         <main id="conteudo" className="mx-auto w-full max-w-7xl flex-1 px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:py-8">
+          <AvisoAssinatura />
           <Outlet />
         </main>
 
@@ -155,6 +191,7 @@ export function Layout() {
               </button>
             </div>
             <ListaNavegacao key={local.pathname} aoNavegar={() => setGavetaAberta(false)} />
+            <MenuUsuario />
           </div>
         </div>
       )}

@@ -11,6 +11,20 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: { port: 3000 },
+  build: {
+    rolldownOptions: {
+      output: {
+        // Bibliotecas em arquivos separados: mudam pouco e ficam no cache do navegador entre versões.
+        advancedChunks: {
+          groups: [
+            { name: 'react', test: /node_modules[\/](react|react-dom|react-router|react-router-dom|scheduler)[\/]/ },
+            { name: 'supabase', test: /node_modules[\/]@supabase[\/]/ },
+            { name: 'bibliotecas', test: /node_modules[\/]/ },
+          ],
+        },
+      },
+    },
+  },
   test: {
     globals: true,
     environment: 'jsdom',

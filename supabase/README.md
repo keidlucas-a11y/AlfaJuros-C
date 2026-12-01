@@ -9,6 +9,8 @@ alterado: as migrations dele ficam só como referência em `legacy/supabase/`.
 |---|---|
 | `migrations/20261130000100_v2_esquema.sql` | Tabelas, índices, regras (CHECK), chaves estrangeiras, auditoria, RLS por dono e permissões. |
 | `migrations/20261130000200_v2_operacoes.sql` | Funções (RPC) das operações com dinheiro: empréstimo, pagamento, rolagem, quitação, estorno, acordo, perda, exclusão, caixa e brique. |
+| `migrations/20261130000300_v2_assinatura.sql` | Teste grátis, assinatura e bloqueio (conta sem acesso fica somente leitura); processamento dos eventos da Cakto. |
+| `functions/cakto-webhook/` | Edge Function que recebe os eventos da Cakto, confere o segredo e repassa ao banco. |
 
 As duas são **idempotentes**: rodar de novo não dá erro nem duplica nada.
 
@@ -38,6 +40,45 @@ As duas são **idempotentes**: rodar de novo não dá erro nem duplica nada.
 
 5. Coloque a **Project URL** e a chave **anon public** no `.env` do app
    (veja `.env.example`).
+
+## Login, assinatura e webhook da Cakto (etapa 4)
+
+### 1. Configurar o login (Supabase → Authentication → URL Configuration)
+
+- **Site URL:** o endereço do site publicado (ex.: `https://alfajuros.com.br`).
+- **Redirect URLs:** adicione `http://localhost:3000/**` e `https://SEU-DOMINIO/**`.
+  Sem isso, os links de confirmação de e-mail e de "esqueci a senha" não voltam para o sistema.
+
+### 2. Publicar a Edge Function `cakto-webhook`
+
+Pelo painel: **Edge Functions → Deploy a new function → Via Editor**, com o nome
+`cakto-webhook`. Crie os arquivos `index.ts` e `processar.ts` com o conteúdo de
+`functions/cakto-webhook/` e publique. Depois, nos detalhes da função, **desligue
+"Verify JWT"**: a Cakto não envia login do Supabase, e quem protege a função é o segredo.
+
+Em **Edge Functions → Secrets**, crie `CAKTO_WEBHOOK_SECRET` com um texto longo e aleatório.
+
+### 3. Configurar a Cakto
+
+No painel da Cakto, em Integrações → Webhooks, cadastre:
+
+- **URL:** `https://SEU-PROJETO.supabase.co/functions/v1/cakto-webhook`
+- **Segredo:** o mesmo valor de `CAKTO_WEBHOOK_SECRET`
+- **Eventos:** compra aprovada, reembolso, chargeback, assinatura cancelada,
+  assinatura renovada e renovação recusada.
+
+O que cada evento faz:
+
+| Evento | Efeito |
+|---|---|
+| Compra aprovada / assinatura renovada | Libera 1 mês (Mensal), 1 ano (Anual) ou acesso sem fim (Vitalício). Renovação antecipada soma ao período atual. |
+| Assinatura cancelada | Mantém o acesso até o fim do período já pago. |
+| Renovação recusada | Avisa no sistema; o acesso vai até o fim do período. |
+| Reembolso / chargeback | Corta o acesso na hora. |
+| Compra de quem ainda não tem conta | Fica guardada e é aplicada quando a conta for criada com o mesmo e-mail. |
+
+O mesmo evento enviado duas vezes é aplicado uma vez só. Os eventos ficam na tabela
+`eventos_webhook` (sem o segredo), com o resultado ou o erro de cada um.
 
 ## Antes de qualquer migration futura em produção
 
