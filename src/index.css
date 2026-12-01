@@ -15,6 +15,9 @@
   --marca: #4d7c0f;
   --marca-forte: #3a5e0a;
   --marca-suave: #eefbd0;
+  /* Gráficos (validados para daltonismo e contraste no tema claro) */
+  --grafico-1: #4d7c0f;
+  --grafico-2: #3b6fd8;
   --sobre-marca: #ffffff;
   --sucesso: #0e7490;
   --sucesso-suave: #e0f5fa;
@@ -36,6 +39,9 @@
   --marca: #c6ff3d;
   --marca-forte: #dcff85;
   --marca-suave: #1a2610;
+  /* Gráficos no escuro: passos próprios, validados contra a superfície escura */
+  --grafico-1: #6fa31c;
+  --grafico-2: #5b8def;
   --sobre-marca: #0a1200;
   --sucesso: #22d3ee;
   --sucesso-suave: #082a33;

@@ -11,6 +11,7 @@ import { PaginaSimulador } from '@/features/simulador/PaginaSimulador';
 import { PaginaCobrancas } from '@/features/cobrancas/PaginaCobrancas';
 import { PaginaCaixa } from '@/features/caixa/PaginaCaixa';
 import { PaginaBrique } from '@/features/brique/PaginaBrique';
+import { PaginaPainel } from '@/features/painel/PaginaPainel';
 import { GuardaAssinatura, PaginaAssinatura } from '@/features/assinatura/paginas';
 import { PaginaCliente } from '@/features/clientes/PaginaCliente';
 import { PaginaClientes } from '@/features/clientes/PaginaClientes';
@@ -48,6 +49,7 @@ function Raiz() {
 
 /** Telas já reconstruídas; as demais mostram "Em reconstrução" até a etapa delas. */
 const TELAS_PRONTAS: Record<string, ReactNode> = {
+  '/': <PaginaPainel />,
   '/clientes': <PaginaClientes />,
   '/emprestimos': <PaginaEmprestimos />,
   '/acordos': <PaginaAcordos />,
