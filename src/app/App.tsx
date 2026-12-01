@@ -7,6 +7,7 @@ import { PaginaCadastro, PaginaEntrar, PaginaRecuperarSenha, PaginaRedefinirSenh
 import { ProvedorSessao } from '@/features/auth/sessao';
 import { PaginaAcordos } from '@/features/acordos/PaginaAcordos';
 import { PaginaNovoAcordo } from '@/features/acordos/PaginaNovoAcordo';
+import { PaginaSimulador } from '@/features/simulador/PaginaSimulador';
 import { GuardaAssinatura, PaginaAssinatura } from '@/features/assinatura/paginas';
 import { PaginaCliente } from '@/features/clientes/PaginaCliente';
 import { PaginaClientes } from '@/features/clientes/PaginaClientes';
@@ -47,6 +48,7 @@ const TELAS_PRONTAS: Record<string, ReactNode> = {
   '/clientes': <PaginaClientes />,
   '/emprestimos': <PaginaEmprestimos />,
   '/acordos': <PaginaAcordos />,
+  '/simulador': <PaginaSimulador />,
 };
 
 const telasDoSistema: RouteObject[] = [

@@ -73,16 +73,24 @@ export function primeiroVencimentoPadrao(data: DataISO, periodicidade: Periodici
   }
 }
 
-function valoresIniciais(cfg: Configuracoes | null, clienteId: string | null): Formulario {
+const PERIODICIDADES_VALIDAS = ['DIARIO', 'SEMANAL', 'QUINZENAL', 'MENSAL'] as const;
+
+/** Valores iniciais: padrões da conta, sobrescritos pelo que veio do Simulador na URL (?valor=&taxa=&parcelas=&periodicidade=). */
+function valoresIniciais(cfg: Configuracoes | null, parametros: URLSearchParams): Formulario {
   const data = hoje();
+  const valor = Number(parametros.get('valor'));
+  const taxa = parsePercentualBR(parametros.get('taxa') ?? '');
+  const parcelas = Number(parametros.get('parcelas'));
+  const per = parametros.get('periodicidade');
+  const periodicidade: Periodicidade = PERIODICIDADES_VALIDAS.includes(per as Periodicidade) ? (per as Periodicidade) : 'MENSAL';
   return {
-    cliente_id: clienteId ?? '',
-    valor: 0,
-    taxa: percentualParaCampo(Number(cfg?.taxa_juros_padrao ?? 35)),
-    parcelas: 1,
-    periodicidade: 'MENSAL',
+    cliente_id: parametros.get('cliente') ?? '',
+    valor: Number.isInteger(valor) && valor > 0 ? valor : 0,
+    taxa: percentualParaCampo(taxa ?? Number(cfg?.taxa_juros_padrao ?? 35)),
+    parcelas: Number.isInteger(parcelas) && parcelas >= 1 && parcelas <= 360 ? parcelas : 1,
+    periodicidade,
     data_emprestimo: data,
-    primeiro_vencimento: primeiroVencimentoPadrao(data, 'MENSAL'),
+    primeiro_vencimento: primeiroVencimentoPadrao(data, periodicidade),
     forma_liberacao: 'PIX',
     multa_tipo: cfg?.multa_tipo_padrao === 'PERCENTUAL' ? 'PERCENTUAL' : 'VALOR',
     multa_valor: Number(cfg?.multa_valor_padrao ?? 1000),
@@ -108,7 +116,7 @@ export function PaginaNovoEmprestimo() {
     );
   }
   if (configuracoes.isError) return <EstadoErro mensagem={mensagemDeErro(configuracoes.error)} aoTentarDeNovo={() => configuracoes.refetch()} />;
-  return <FormularioEmprestimo iniciais={valoresIniciais(configuracoes.data, parametros.get('cliente'))} />;
+  return <FormularioEmprestimo iniciais={valoresIniciais(configuracoes.data, parametros)} />;
 }
 
 function FormularioEmprestimo({ iniciais }: { iniciais: Formulario }) {
