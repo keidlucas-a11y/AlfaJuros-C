@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Check, Clock, ExternalLink, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Check, Clock, Crown, ExternalLink, Infinity as InfinityIcon, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CabecalhoPagina, Cartao, Esqueleto, EstadoErro, Etiqueta } from '@/components/ui/Exibicao';
 import { cn } from '@/lib/cn';
@@ -184,8 +184,9 @@ export function AvisoAssinatura() {
   const s = situacao.data;
   if (!s?.tem_acesso) return null;
   const dias = diasRestantes(s);
+  // O teste grátis aparece no selo da barra superior; aqui só o que pede ação.
   const mostrar =
-    s.motivo === 'TESTE' || s.motivo === 'PAGAMENTO_ATRASADO' || (s.motivo === 'CANCELADA_NO_FIM' && dias !== null && dias <= 7);
+    (s.motivo === 'TESTE' && (dias ?? 0) <= 1) || s.motivo === 'PAGAMENTO_ATRASADO' || (s.motivo === 'CANCELADA_NO_FIM' && dias !== null && dias <= 7);
   if (!mostrar) return null;
   const urgente = s.motivo !== 'TESTE' || (dias ?? 0) <= 1;
   return (
@@ -201,5 +202,41 @@ export function AvisoAssinatura() {
         Ver planos
       </Link>
     </div>
+  );
+}
+
+/** Selo do plano na barra superior (como na versão antiga): teste, plano e dias restantes. */
+export function SeloPlano() {
+  const situacao = useSituacaoAcesso();
+  const s = situacao.data;
+  if (!s) return null;
+  const dias = diasRestantes(s);
+  const estilo =
+    s.motivo === 'VITALICIA'
+      ? 'border-amber-500/40 bg-amber-500/10 text-alerta hover:border-amber-400'
+      : s.motivo === 'TESTE'
+        ? 'border-cyan-500/40 bg-cyan-500/10 text-marca hover:border-cyan-400'
+        : s.tem_acesso
+          ? 'border-emerald-500/40 bg-emerald-500/10 text-sucesso hover:border-emerald-400'
+          : 'border-rose-500/40 bg-rose-500/10 text-perigo hover:border-rose-400';
+  const curto =
+    s.motivo === 'VITALICIA'
+      ? 'Vitalício'
+      : s.motivo === 'TESTE'
+        ? `Teste grátis • ${dias ?? 0}d`
+        : s.tem_acesso
+          ? `${s.plano ? NOME_PLANO[s.plano] : 'Plano'} • ${dias ?? 0}d`
+          : 'Renovar plano';
+  return (
+    <Link to="/assinatura" aria-label={descreverSituacao(s)} title={descreverSituacao(s)} className={cn('nao-imprimir flex items-center gap-1.5 whitespace-nowrap rounded-xl border px-2 py-1 text-[10px] font-extrabold transition-colors sm:px-3 sm:py-1.5 sm:text-[11px]', estilo)}>
+      {s.motivo === 'VITALICIA' ? (
+        <InfinityIcon className="size-3.5" aria-hidden />
+      ) : s.motivo === 'TESTE' ? (
+        <span className="size-2 shrink-0 animate-pulse rounded-full bg-current" aria-hidden />
+      ) : (
+        <Crown className="size-3.5" aria-hidden />
+      )}
+      <span aria-hidden>{curto}</span>
+    </Link>
   );
 }

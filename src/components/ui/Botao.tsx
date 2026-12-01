@@ -6,8 +6,8 @@ type Variante = 'primario' | 'secundario' | 'fantasma' | 'perigo';
 type Tamanho = 'sm' | 'md' | 'lg';
 
 const VARIANTES: Record<Variante, string> = {
-  primario: 'bg-marca text-sobre-marca hover:bg-marca-forte shadow-sm',
-  secundario: 'bg-superficie text-texto border border-borda hover:bg-superficie-2',
+  primario: 'bg-marca text-sobre-marca hover:bg-marca-forte shadow-sm shadow-cyan-500/20',
+  secundario: 'bg-superficie-2 text-texto border border-borda hover:border-marca/50 hover:text-marca',
   fantasma: 'text-texto-suave hover:bg-superficie-2 hover:text-texto',
   perigo: 'bg-perigo text-white hover:opacity-90 shadow-sm',
 };
@@ -48,7 +48,7 @@ export function Botao({
       disabled={disabled || carregando}
       aria-busy={carregando || undefined}
       className={cn(
-        'inline-flex select-none items-center justify-center rounded-xl font-semibold transition-colors',
+        'inline-flex select-none items-center justify-center rounded-xl font-bold transition-all active:scale-[0.98]',
         'disabled:cursor-not-allowed disabled:opacity-50',
         VARIANTES[variante],
         TAMANHOS[tamanho],

@@ -4,52 +4,60 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Tokens de cor semânticos. Claro por padrão, escuro com a classe .dark no <html>. */
+/*
+ * Tokens de cor semânticos — visual da versão antiga do AlfaJuros:
+ * azul-noite (slate), destaque ciano na marca e esmeralda para lucro/positivo.
+ * Escuro é o tema principal; o claro segue as mesmas regras.
+ */
 :root {
-  --fundo: #f5f6f1;
+  --fundo: #f1f5f9;
+  --cabecalho: #ffffff;
   --superficie: #ffffff;
-  --superficie-2: #eceee6;
-  --borda: #dcdfd3;
-  --texto: #0b1020;
-  --texto-suave: #5a6072;
-  --marca: #4d7c0f;
-  --marca-forte: #3a5e0a;
-  --marca-suave: #eefbd0;
-  /* Gráficos (validados para daltonismo e contraste no tema claro) */
-  --grafico-1: #4d7c0f;
-  --grafico-2: #3b6fd8;
+  --superficie-2: #f8fafc;
+  --borda: #e2e8f0;
+  --texto: #0f172a;
+  --texto-suave: #64748b;
+  --marca: #0891b2;
+  --marca-forte: #0e7490;
+  --marca-suave: #ecfeff;
   --sobre-marca: #ffffff;
-  --sucesso: #0e7490;
-  --sucesso-suave: #e0f5fa;
+  /* Gráficos (validados para daltonismo e contraste no tema claro) */
+  --grafico-1: #059669;
+  --grafico-2: #3b6fd8;
+  --sucesso: #059669;
+  --sucesso-suave: #ecfdf5;
   --alerta: #b45309;
-  --alerta-suave: #fdf3e1;
-  --perigo: #dc2626;
-  --perigo-suave: #fdeaea;
-  --foco: #65a30d;
+  --alerta-suave: #fffbeb;
+  --perigo: #e11d48;
+  --perigo-suave: #fff1f2;
+  --foco: #0891b2;
+  --sombra: 0 10px 30px -12px rgb(15 23 42 / 0.12);
   color-scheme: light;
 }
 
 .dark {
-  --fundo: #05080f;
-  --superficie: #0b111d;
-  --superficie-2: #121a2a;
-  --borda: #1f2a3e;
-  --texto: #eef2e6;
-  --texto-suave: #8f9bb0;
-  --marca: #c6ff3d;
-  --marca-forte: #dcff85;
-  --marca-suave: #1a2610;
+  --fundo: #0b1120;
+  --cabecalho: #090d16;
+  --superficie: #0f172a;
+  --superficie-2: #0a1020;
+  --borda: #1e293b;
+  --texto: #f8fafc;
+  --texto-suave: #94a3b8;
+  --marca: #22d3ee;
+  --marca-forte: #67e8f9;
+  --marca-suave: #083344;
+  --sobre-marca: #020617;
   /* Gráficos no escuro: passos próprios, validados contra a superfície escura */
-  --grafico-1: #6fa31c;
+  --grafico-1: #0ea371;
   --grafico-2: #5b8def;
-  --sobre-marca: #0a1200;
-  --sucesso: #22d3ee;
-  --sucesso-suave: #082a33;
+  --sucesso: #34d399;
+  --sucesso-suave: #022c22;
   --alerta: #fbbf24;
-  --alerta-suave: #2e2410;
+  --alerta-suave: #2a1f06;
   --perigo: #fb7185;
-  --perigo-suave: #34141c;
-  --foco: #c6ff3d;
+  --perigo-suave: #2a0f17;
+  --foco: #22d3ee;
+  --sombra: 0 20px 40px -16px rgb(2 6 23 / 0.9);
   color-scheme: dark;
 }
 
@@ -58,6 +66,8 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   --color-fundo: var(--fundo);
+  --color-cabecalho: var(--cabecalho);
+  --shadow-cartao: var(--sombra);
   --color-superficie: var(--superficie);
   --color-superficie-2: var(--superficie-2);
   --color-borda: var(--borda);

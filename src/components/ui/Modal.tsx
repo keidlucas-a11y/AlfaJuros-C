@@ -51,7 +51,7 @@ export function Modal({ aberto, aoFechar, titulo, descricao, children, rodape, l
         if (e.target === e.currentTarget && !bloqueado) aoFechar();
       }}
       className={cn(
-        'm-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-3xl bg-superficie p-0 text-texto shadow-2xl',
+        'm-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-3xl border border-borda bg-superficie p-0 text-texto shadow-2xl',
         'sm:m-auto sm:rounded-3xl',
         LARGURAS[largura],
       )}
@@ -60,7 +60,7 @@ export function Modal({ aberto, aoFechar, titulo, descricao, children, rodape, l
         <div className="flex max-h-[92dvh] flex-col">
           <header className="flex items-start justify-between gap-4 border-b border-borda px-5 py-4">
             <div>
-              <h2 id={idTitulo} className="text-lg font-bold">
+              <h2 id={idTitulo} className="text-lg font-black tracking-tight">
                 {titulo}
               </h2>
               {descricao && (

@@ -30,12 +30,12 @@ export function Tabela<T>({ colunas, linhas, chaveLinha, aoClicarLinha, rotulo }
 
   return (
     <>
-      <div className="hidden overflow-x-auto rounded-2xl border border-borda bg-superficie md:block">
+      <div className="hidden overflow-x-auto rounded-2xl border border-borda bg-superficie shadow-cartao md:block">
         <table className="w-full text-sm" aria-label={rotulo}>
           <thead>
-            <tr className="border-b border-borda bg-superficie-2/60 text-xs uppercase tracking-wide text-texto-suave">
+            <tr className="border-b border-borda bg-superficie-2 text-[11px] uppercase tracking-wider text-texto-suave">
               {colunas.map((c) => (
-                <th key={c.chave} scope="col" className={cn('px-4 py-3 font-semibold', ALINHAMENTO[c.alinhamento ?? 'esquerda'])}>
+                <th key={c.chave} scope="col" className={cn('px-4 py-3 font-extrabold', ALINHAMENTO[c.alinhamento ?? 'esquerda'])}>
                   {c.titulo}
                 </th>
               ))}
@@ -54,7 +54,7 @@ export function Tabela<T>({ colunas, linhas, chaveLinha, aoClicarLinha, rotulo }
                     : undefined
                 }
                 tabIndex={aoClicarLinha ? 0 : undefined}
-                className={cn('border-b border-borda last:border-0', aoClicarLinha && 'cursor-pointer hover:bg-superficie-2/60')}
+                className={cn('border-b border-borda last:border-0', aoClicarLinha && 'cursor-pointer transition-colors hover:bg-superficie-2')}
               >
                 {colunas.map((c) => (
                   <td key={c.chave} className={cn('px-4 py-3', ALINHAMENTO[c.alinhamento ?? 'esquerda'])}>
@@ -88,12 +88,12 @@ export function Tabela<T>({ colunas, linhas, chaveLinha, aoClicarLinha, rotulo }
                 <button
                   type="button"
                   onClick={() => aoClicarLinha(linha)}
-                  className="w-full rounded-2xl border border-borda bg-superficie p-4 text-left active:bg-superficie-2"
+                  className="w-full rounded-2xl border border-borda bg-superficie p-4 text-left shadow-cartao transition-colors hover:border-marca/40 active:bg-superficie-2"
                 >
                   {conteudo}
                 </button>
               ) : (
-                <div className="rounded-2xl border border-borda bg-superficie p-4">{conteudo}</div>
+                <div className="rounded-2xl border border-borda bg-superficie p-4 shadow-cartao">{conteudo}</div>
               )}
             </li>
           );

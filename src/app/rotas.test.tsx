@@ -45,7 +45,8 @@ describe('proteção das rotas', () => {
     supabaseFalso.sessao = sessaoFalsa();
     const { roteador } = renderizarApp(rotas, '/clientes');
     await screen.findByRole('heading', { level: 1, name: 'Clientes' });
-    await userEvent.click(screen.getAllByRole('button', { name: 'Sair da conta' })[0]!);
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu da conta' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Sair da conta' }));
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }));
     await waitFor(() => expect(roteador.state.location.pathname).toBe('/entrar'));
   });
@@ -63,7 +64,7 @@ describe('assinatura', () => {
   it('teste grátis: aviso com dias restantes no topo', async () => {
     supabaseFalso.sessao = sessaoFalsa();
     renderizarApp(rotas, '/');
-    expect(await screen.findByText('Teste grátis: 3 dias restantes.')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Teste grátis: 3 dias restantes.' })).toBeInTheDocument();
   });
 
   it('sem acesso: qualquer tela mostra os planos, com link de checkout já preenchido', async () => {
@@ -94,6 +95,6 @@ describe('assinatura', () => {
     renderizarApp(rotas, '/');
     expect(await screen.findByText(/Sem conexão com o servidor/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Tentar de novo/i }));
-    expect(await screen.findByText('Teste grátis: 3 dias restantes.')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Teste grátis: 3 dias restantes.' })).toBeInTheDocument();
   });
 });

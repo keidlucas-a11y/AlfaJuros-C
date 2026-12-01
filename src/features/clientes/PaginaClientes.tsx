@@ -1,5 +1,5 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, Search, X } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CabecalhoPagina, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta } from '@/components/ui/Exibicao';
@@ -78,7 +78,13 @@ export function PaginaClientes() {
   const [busca, setBusca] = useState('');
   const buscaAdiada = useDeferredValue(busca);
   const [status, setStatusEstado] = useState<FiltroStatus>(() => lerPreferencia<FiltroStatus>('clientes.status', 'TODOS'));
-  const [novoAberto, setNovoAberto] = useState(false);
+  // ?novo=1 (atalho do Painel) já abre o cadastro.
+  const [parametros, setParametros] = useSearchParams();
+  const [novoAberto, setNovoAbertoEstado] = useState(() => parametros.get('novo') === '1');
+  const setNovoAberto = (v: boolean) => {
+    setNovoAbertoEstado(v);
+    if (!v && parametros.has('novo')) setParametros({}, { replace: true });
+  };
 
   const setStatus = (s: FiltroStatus) => {
     setStatusEstado(s);

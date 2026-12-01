@@ -4,7 +4,7 @@ import { formatarNumeroBR, type Centavos } from '@/lib/dinheiro';
 import { centavos } from '@/lib/dinheiro';
 
 const ESTILO_CONTROLE =
-  'w-full rounded-xl border border-borda bg-superficie px-3 text-sm text-texto placeholder:text-texto-suave/70 ' +
+  'w-full rounded-xl border border-borda bg-superficie-2 px-3 text-sm text-texto placeholder:text-texto-suave/70 ' +
   'transition-colors focus:border-marca focus:outline-none focus:ring-2 focus:ring-marca/25 ' +
   'disabled:cursor-not-allowed disabled:opacity-60 aria-[invalid=true]:border-perigo aria-[invalid=true]:ring-perigo/20';
 
@@ -29,7 +29,7 @@ export function CampoBase({
   const idDescricao = erro || ajuda ? `${id}-desc` : undefined;
   return (
     <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className="text-sm font-medium text-texto">
+      <label htmlFor={id} className="text-xs font-bold text-texto-suave">
         {rotulo}
         {obrigatorio && (
           <span className="ml-0.5 text-perigo" aria-hidden>
