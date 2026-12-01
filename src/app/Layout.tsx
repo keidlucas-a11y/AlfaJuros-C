@@ -7,6 +7,7 @@ import { useConfirmar } from '@/components/ui/Feedback';
 import { Logo } from '@/components/ui/Logo';
 import { sair, useNomeUsuario, useUsuario } from '@/features/auth/sessao';
 import { AvisoAssinatura, SeloPlano } from '@/features/assinatura/paginas';
+import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
 import { NAVEGACAO, TODOS_ITENS } from './navegacao';
 
 const botaoIcone =
@@ -25,17 +26,6 @@ function BotaoTema() {
     >
       {escuro ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
     </button>
-  );
-}
-
-function iniciaisDe(nome: string) {
-  return (
-    nome
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase())
-      .join('') || '?'
   );
 }
 
@@ -81,16 +71,14 @@ function MenuPerfil() {
         onClick={() => setAberto((v) => !v)}
         aria-label="Menu da conta"
         aria-expanded={aberto}
-        className="flex size-10 items-center justify-center rounded-xl border border-marca/40 bg-gradient-to-br from-marca/25 to-cyan-500/15 text-sm font-black text-texto shadow-[0_0_16px_-6px_rgb(var(--neon)/0.6)] transition-transform hover:scale-105 active:scale-95"
+        className="rounded-xl transition-transform hover:scale-105 active:scale-95"
       >
-        {iniciaisDe(nome)}
+        <AvatarUsuario className="shadow-[0_0_16px_-6px_rgb(var(--neon)/0.6)]" />
       </button>
       {aberto && (
         <div className="cair absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-borda bg-superficie-solida p-2 shadow-2xl sm:w-72">
           <div className="flex items-center gap-3 border-b border-borda px-2 pb-3 pt-1">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-marca-suave text-sm font-black text-marca" aria-hidden>
-              {iniciaisDe(nome)}
-            </span>
+            <AvatarUsuario />
             <div className="min-w-0 leading-tight">
               <p className="truncate text-sm font-black">{nome}</p>
               <p className="truncate text-xs text-texto-suave">{usuario.email}</p>
@@ -161,9 +149,7 @@ function RodapeMenu() {
   const pedirSaida = useSair();
   return (
     <div className="mt-auto flex items-center gap-3 rounded-2xl border border-borda bg-superficie-2 px-3 py-2.5">
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-marca-suave text-sm font-black text-marca" aria-hidden>
-        {iniciaisDe(nome)}
-      </span>
+      <AvatarUsuario tamanho="sm" />
       <div className="min-w-0 flex-1 leading-tight">
         <p className="truncate text-sm font-bold">{nome}</p>
         <p className="truncate text-xs text-texto-suave">{usuario.email}</p>

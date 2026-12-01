@@ -23,6 +23,7 @@ import { centavos } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
 import { gravarPreferencia, lerPreferencia } from '@/lib/preferencias';
 import { useNomeUsuario } from '@/features/auth/sessao';
+import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
 import { useLancamentos } from '@/features/caixa/api';
 import { useParcelasAbertas } from '@/features/cobrancas/api';
 import { usePagamentosTodos, useResumosEmprestimos } from '@/features/emprestimos/api';
@@ -103,12 +104,6 @@ export function PaginaPainel() {
   );
 
   const nome = nomeCompleto.split(' ')[0];
-  const iniciais = nomeCompleto
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
   const hora = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(new Date()));
   const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
 
@@ -119,9 +114,9 @@ export function PaginaPainel() {
       {/* 1. Saudação + atalhos */}
       <Cartao className="surgir flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
-          <span className="brilho-neon flex size-12 shrink-0 items-center justify-center rounded-2xl border-2 border-marca/40 bg-gradient-to-tr from-marca/30 via-cyan-500/15 to-marca/10 text-lg font-black sm:size-14 sm:text-xl">
-            {iniciais || '?'}
-          </span>
+          <Link to="/perfil" aria-label="Meu perfil" className="transition-transform hover:scale-105">
+            <AvatarUsuario tamanho="lg" className="brilho-neon" />
+          </Link>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-texto-suave">{saudacao},</p>
             <h1 className="truncate text-xl font-black tracking-tight sm:text-2xl">{nome || 'bem-vindo'} 👋</h1>

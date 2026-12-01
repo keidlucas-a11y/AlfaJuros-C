@@ -16,6 +16,7 @@ import { PaginaConfiguracoes } from '@/features/configuracoes/PaginaConfiguracoe
 import { PaginaRelatorios } from '@/features/relatorios/PaginaRelatorios';
 import { PaginaAuditoria } from '@/features/auditoria/PaginaAuditoria';
 import { PaginaBackup } from '@/features/backup/PaginaBackup';
+import { PaginaPerfil } from '@/features/perfil/PaginaPerfil';
 import { GuardaAssinatura, PaginaAssinatura } from '@/features/assinatura/paginas';
 import { PaginaCliente } from '@/features/clientes/PaginaCliente';
 import { PaginaClientes } from '@/features/clientes/PaginaClientes';
@@ -65,6 +66,7 @@ const TELAS_PRONTAS: Record<string, ReactNode> = {
   '/relatorios': <PaginaRelatorios />,
   '/auditoria': <PaginaAuditoria />,
   '/backup': <PaginaBackup />,
+  '/perfil': <PaginaPerfil />,
 };
 
 const telasDoSistema: RouteObject[] = [
