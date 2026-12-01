@@ -6,7 +6,7 @@ type Variante = 'primario' | 'secundario' | 'fantasma' | 'perigo';
 type Tamanho = 'sm' | 'md' | 'lg';
 
 const VARIANTES: Record<Variante, string> = {
-  primario: 'bg-marca text-sobre-marca hover:bg-marca-forte shadow-sm shadow-cyan-500/20',
+  primario: 'reflexo bg-marca text-sobre-marca hover:bg-marca-forte shadow-[0_0_20px_-6px_rgb(var(--neon)/0.6)] hover:shadow-[0_0_28px_-4px_rgb(var(--neon)/0.75)]',
   secundario: 'bg-superficie-2 text-texto border border-borda hover:border-marca/50 hover:text-marca',
   fantasma: 'text-texto-suave hover:bg-superficie-2 hover:text-texto',
   perigo: 'bg-perigo text-white hover:opacity-90 shadow-sm',

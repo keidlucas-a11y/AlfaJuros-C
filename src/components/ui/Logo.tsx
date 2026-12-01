@@ -1,11 +1,11 @@
 import { cn } from '@/lib/cn';
 
-/** Monograma AJ (A em ciano, J branco) — o mesmo da versão antiga. */
+/** Monograma AJ: A em verde-volt, J branco, no quadro escuro da versão antiga. */
 export function LogoIcone({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-cyan-500/40 bg-gradient-to-br from-[#0c1a2e] via-[#08101d] to-[#040811] p-1.5 shadow-[0_0_15px_rgba(6,182,212,0.25)]',
+        'logo-brilho flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#c6ff3d]/40 bg-gradient-to-br from-[#0c1a2e] via-[#08101d] to-[#040811] p-1.5',
         className,
       )}
       aria-hidden
@@ -13,9 +13,9 @@ export function LogoIcone({ className }: { className?: string }) {
       <svg viewBox="0 0 100 100" fill="none" className="size-full">
         <defs>
           <linearGradient id="ajGradA" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#38bdf8" />
-            <stop offset="50%" stopColor="#06b6d4" />
-            <stop offset="100%" stopColor="#0284c7" />
+            <stop offset="0%" stopColor="#ecff9e" />
+            <stop offset="50%" stopColor="#c6ff3d" />
+            <stop offset="100%" stopColor="#7ccf12" />
           </linearGradient>
           <linearGradient id="ajGradJ" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#FFFFFF" />
@@ -37,12 +37,12 @@ export function LogoIcone({ className }: { className?: string }) {
   );
 }
 
-/** Logo completo: monograma + "Alfa" em ciano e "Juros" no tom do texto. */
+/** Logo completo: monograma + "Alfa" em verde-volt e "Juros" no tom do texto. */
 export function Logo({ className, tamanho = 'md' }: { className?: string; tamanho?: 'md' | 'lg' }) {
   return (
     <span className={cn('flex select-none items-center gap-2.5', className)}>
       <LogoIcone className={tamanho === 'lg' ? 'size-12' : 'size-10'} />
-      <span className={cn('font-black tracking-tight text-marca', tamanho === 'lg' ? 'text-3xl' : 'text-xl sm:text-2xl')}>
+      <span className={cn('texto-neon font-black tracking-tight text-marca', tamanho === 'lg' ? 'text-3xl' : 'text-xl sm:text-2xl')}>
         Alfa<span className="text-texto">Juros</span>
       </span>
     </span>

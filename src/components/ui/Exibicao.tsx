@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { AlertCircle, Inbox } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { formatarBRL, type Centavos } from '@/lib/dinheiro';
 import { Botao } from './Botao';
 
-export function Cartao({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={cn('rounded-2xl border border-borda bg-superficie p-4 shadow-cartao sm:p-5', className)}>{children}</section>;
+export function Cartao({ className, children, style }: { className?: string; children: ReactNode; style?: CSSProperties }) {
+  return <section style={style} className={cn('vidro rounded-2xl border border-borda bg-superficie p-4 shadow-cartao sm:p-5', className)}>{children}</section>;
 }
 
 type TomEtiqueta = 'neutro' | 'marca' | 'sucesso' | 'alerta' | 'perigo';
@@ -36,7 +36,7 @@ export function Valor({ centavos, className, forte }: { centavos: Centavos; clas
 }
 
 export function Esqueleto({ className }: { className?: string }) {
-  return <div className={cn('animate-pulse rounded-lg bg-superficie-2', className)} aria-hidden />;
+  return <div className={cn('brilho-carregando rounded-lg bg-superficie-2', className)} aria-hidden />;
 }
 
 /** Esqueleto de lista/tabela enquanto carrega. */
@@ -95,8 +95,9 @@ export function CabecalhoPagina({ titulo, descricao, acoes }: { titulo: string; 
   );
 }
 
-type CorIcone = 'ciano' | 'esmeralda' | 'azul' | 'ambar' | 'rosa' | 'violeta';
+type CorIcone = 'lima' | 'ciano' | 'esmeralda' | 'azul' | 'ambar' | 'rosa' | 'violeta';
 const CORES_ICONE: Record<CorIcone, string> = {
+  lima: 'border-marca/30 bg-marca/10 text-marca',
   ciano: 'border-cyan-500/25 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400',
   esmeralda: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   azul: 'border-blue-500/25 bg-blue-500/10 text-blue-600 dark:text-blue-400',
@@ -122,7 +123,7 @@ export function Rotulo({ children, className }: { children: ReactNode; className
 export function Indicador({
   rotulo,
   icone,
-  cor = 'ciano',
+  cor = 'lima',
   valor,
   detalhe,
   destaque,
@@ -142,7 +143,7 @@ export function Indicador({
   className?: string;
 }) {
   return (
-    <div className={cn('flex h-full flex-col justify-between gap-2 rounded-xl border border-borda bg-superficie-2 p-3.5', destaque === 'perigo' && 'border-perigo/40', className)}>
+    <div className={cn('cartao-neon flex h-full flex-col justify-between gap-2 rounded-xl border border-borda bg-superficie-2 p-3.5', destaque === 'perigo' && 'border-perigo/40', className)}>
       <div className="flex items-start justify-between gap-2">
         <Rotulo>{rotulo}</Rotulo>
         <IconeCor cor={cor} className="size-7">
@@ -159,5 +160,45 @@ export function Indicador({
         {detalhe && <p className="mt-0.5 text-[11px] text-texto-suave">{detalhe}</p>}
       </div>
     </div>
+  );
+}
+
+/** Animações desligadas: nos testes e quando o sistema pede menos movimento. */
+function semAnimacao(): boolean {
+  if (import.meta.env.MODE === 'test') return true;
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
+/**
+ * Valor em reais que "conta" do número anterior até o novo (efeito de painel).
+ * Leitores de tela recebem o valor final direto; sem animação, mostra o valor final.
+ */
+export function ValorAnimado({ centavos, className, duracao = 900 }: { centavos: Centavos; className?: string; duracao?: number }) {
+  if (semAnimacao()) return <Valor centavos={centavos} className={className} />;
+  return <ContadorValor centavos={centavos} className={className} duracao={duracao} />;
+}
+
+function ContadorValor({ centavos, className, duracao }: { centavos: Centavos; className?: string; duracao: number }) {
+  const [mostrado, setMostrado] = useState(0);
+  const anterior = useRef(0);
+  useEffect(() => {
+    const de = anterior.current;
+    const inicio = performance.now();
+    let quadro = 0;
+    const passo = (agora: number) => {
+      const t = Math.min(1, (agora - inicio) / duracao);
+      const atual = Math.round(de + (centavos - de) * (1 - (1 - t) ** 3));
+      setMostrado(atual);
+      anterior.current = atual;
+      if (t < 1) quadro = requestAnimationFrame(passo);
+    };
+    quadro = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(quadro);
+  }, [centavos, duracao]);
+  return (
+    <span className={cn('valor whitespace-nowrap font-mono tracking-tight', className)}>
+      <span aria-hidden>{formatarBRL(mostrado as Centavos)}</span>
+      <span className="sr-only">{formatarBRL(centavos)}</span>
+    </span>
   );
 }

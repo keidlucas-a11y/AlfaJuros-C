@@ -215,7 +215,7 @@ export function SeloPlano() {
     s.motivo === 'VITALICIA'
       ? 'border-amber-500/40 bg-amber-500/10 text-alerta hover:border-amber-400'
       : s.motivo === 'TESTE'
-        ? 'border-cyan-500/40 bg-cyan-500/10 text-marca hover:border-cyan-400'
+        ? 'border-marca/40 bg-marca/10 text-marca hover:border-marca brilho-neon'
         : s.tem_acesso
           ? 'border-emerald-500/40 bg-emerald-500/10 text-sucesso hover:border-emerald-400'
           : 'border-rose-500/40 bg-rose-500/10 text-perigo hover:border-rose-400';
@@ -232,7 +232,7 @@ export function SeloPlano() {
       {s.motivo === 'VITALICIA' ? (
         <InfinityIcon className="size-3.5" aria-hidden />
       ) : s.motivo === 'TESTE' ? (
-        <span className="size-2 shrink-0 animate-pulse rounded-full bg-current" aria-hidden />
+        <span className="ponto-vivo size-2 shrink-0 rounded-full bg-current" aria-hidden />
       ) : (
         <Crown className="size-3.5" aria-hidden />
       )}

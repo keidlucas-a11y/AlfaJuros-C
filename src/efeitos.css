@@ -1,0 +1,351 @@
+/* ==========================================================================
+   Acabamento futurista do AlfaJuros: aurora no fundo, grade, vidro, neon e
+   animações. Tudo desliga quando o sistema pede "reduzir movimento".
+   ========================================================================== */
+
+/* Fundo: aurora (verde-volt + ciano) se movendo devagar e uma grade sutil. */
+.fundo-futurista {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--fundo);
+}
+.fundo-futurista::before,
+.fundo-futurista::after {
+  content: '';
+  position: absolute;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 9999px;
+  filter: blur(90px);
+  opacity: 0.16;
+  will-change: transform;
+}
+.fundo-futurista::before {
+  background: radial-gradient(circle, rgb(var(--neon)) 0%, transparent 65%);
+  top: -35vmax;
+  left: -20vmax;
+  animation: aurora-1 26s ease-in-out infinite alternate;
+}
+.fundo-futurista::after {
+  background: radial-gradient(circle, rgb(var(--neon-2)) 0%, transparent 65%);
+  bottom: -40vmax;
+  right: -25vmax;
+  opacity: 0.12;
+  animation: aurora-2 32s ease-in-out infinite alternate;
+}
+:root:not(.dark) .fundo-futurista::before,
+:root:not(.dark) .fundo-futurista::after {
+  opacity: 0.1;
+}
+.fundo-futurista .grade {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgb(var(--neon) / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--neon) / 0.05) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+  animation: grade-desliza 40s linear infinite;
+}
+@keyframes aurora-1 {
+  to {
+    transform: translate(18vmax, 14vmax) scale(1.15);
+  }
+}
+@keyframes aurora-2 {
+  to {
+    transform: translate(-16vmax, -12vmax) scale(1.1);
+  }
+}
+@keyframes grade-desliza {
+  to {
+    background-position:
+      0 44px,
+      44px 0;
+  }
+}
+
+/* Vidro fosco (cartões, barra superior, menus). */
+.vidro {
+  backdrop-filter: blur(14px) saturate(140%);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+}
+
+/* Cartão que "acende" ao passar o mouse. */
+.cartao-neon {
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s,
+    border-color 0.25s;
+}
+.cartao-neon:hover {
+  transform: translateY(-2px);
+  border-color: rgb(var(--neon) / 0.45);
+  box-shadow:
+    0 0 0 1px rgb(var(--neon) / 0.12),
+    0 18px 40px -18px rgb(var(--neon) / 0.35),
+    var(--sombra);
+}
+
+/* Brilho neon (texto e caixas). */
+.texto-neon {
+  text-shadow: 0 0 18px rgb(var(--neon) / 0.45);
+}
+:root:not(.dark) .texto-neon {
+  text-shadow: none;
+}
+.brilho-neon {
+  box-shadow:
+    0 0 0 1px rgb(var(--neon) / 0.25),
+    0 0 24px -4px rgb(var(--neon) / 0.45);
+}
+
+/* Botão principal: reflexo de luz passando ao passar o mouse. */
+.reflexo {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.reflexo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+.reflexo:hover::after {
+  transform: translateX(120%);
+}
+
+/* Borda com luz girando (destaque do "Meu lucro"). */
+@property --giro {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+.borda-viva {
+  position: relative;
+  isolation: isolate;
+}
+.borda-viva::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(
+    from var(--giro),
+    transparent 0deg,
+    rgb(var(--neon)) 60deg,
+    rgb(var(--neon-2)) 120deg,
+    transparent 180deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: girar-borda 6s linear infinite;
+}
+@keyframes girar-borda {
+  to {
+    --giro: 360deg;
+  }
+}
+
+/* Linha de luz embaixo da barra superior. */
+.linha-luz {
+  background: linear-gradient(90deg, transparent, rgb(var(--neon) / 0.7), rgb(var(--neon-2) / 0.6), transparent);
+  background-size: 200% 100%;
+  animation: linha-corre 6s linear infinite;
+}
+@keyframes linha-corre {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Entrada dos elementos: sobe e aparece, em cascata (style={{ '--i': n }}). */
+.surgir {
+  animation: surgir 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes surgir {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+/* Filhos entrando um após o outro. */
+.cascata > * {
+  animation: surgir 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.cascata > :nth-child(2) { animation-delay: 70ms; }
+.cascata > :nth-child(3) { animation-delay: 140ms; }
+.cascata > :nth-child(4) { animation-delay: 210ms; }
+.cascata > :nth-child(5) { animation-delay: 280ms; }
+.cascata > :nth-child(n + 6) { animation-delay: 350ms; }
+
+/* Troca de página. */
+.entrar-pagina {
+  animation: entrar-pagina 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes entrar-pagina {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Menu lateral, menus e modais. */
+.deslizar-esquerda {
+  animation: deslizar-esquerda 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes deslizar-esquerda {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+.aparecer {
+  animation: aparecer 0.25s ease both;
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.abrir-modal[open] {
+  animation: abrir-modal 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes abrir-modal {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.cair {
+  animation: cair 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: top right;
+}
+@keyframes cair {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Carregando: faixa de luz passando. */
+.brilho-carregando {
+  position: relative;
+  overflow: hidden;
+}
+.brilho-carregando::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(var(--neon) / 0.08), transparent);
+  transform: translateX(-100%);
+  animation: brilho-passa 1.4s ease-in-out infinite;
+}
+@keyframes brilho-passa {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Ponto "ao vivo" com onda. */
+.ponto-vivo {
+  position: relative;
+}
+.ponto-vivo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: pulso 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes pulso {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* Barras do gráfico crescendo a partir da base. */
+.crescer {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: crescer 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 80ms);
+}
+@keyframes crescer {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Logo com leve flutuação de luz. */
+.logo-brilho {
+  animation: logo-brilho 4s ease-in-out infinite;
+}
+@keyframes logo-brilho {
+  0%,
+  100% {
+    box-shadow: 0 0 12px rgb(var(--neon) / 0.25);
+  }
+  50% {
+    box-shadow: 0 0 22px rgb(var(--neon) / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

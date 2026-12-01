@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { CreditCard, LogOut, Menu, Moon, Sun, UserCircle, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
@@ -81,12 +81,12 @@ function MenuPerfil() {
         onClick={() => setAberto((v) => !v)}
         aria-label="Menu da conta"
         aria-expanded={aberto}
-        className="flex size-10 items-center justify-center rounded-xl border border-marca/40 bg-gradient-to-br from-cyan-500/25 to-emerald-500/20 text-sm font-black text-texto shadow-sm transition-transform hover:scale-105 active:scale-95"
+        className="flex size-10 items-center justify-center rounded-xl border border-marca/40 bg-gradient-to-br from-marca/25 to-cyan-500/15 text-sm font-black text-texto shadow-[0_0_16px_-6px_rgb(var(--neon)/0.6)] transition-transform hover:scale-105 active:scale-95"
       >
         {iniciaisDe(nome)}
       </button>
       {aberto && (
-        <div className="absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-borda bg-superficie p-2 shadow-2xl sm:w-72">
+        <div className="cair absolute right-0 z-50 mt-2 w-64 rounded-2xl border border-borda bg-superficie-solida p-2 shadow-2xl sm:w-72">
           <div className="flex items-center gap-3 border-b border-borda px-2 pb-3 pt-1">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-marca-suave text-sm font-black text-marca" aria-hidden>
               {iniciaisDe(nome)}
@@ -127,8 +127,8 @@ function ListaNavegacao({ aoNavegar }: { aoNavegar?: () => void }) {
         <div key={grupo.titulo}>
           <p className="mb-2 px-3 text-[10px] font-extrabold uppercase tracking-wider text-texto-suave">{grupo.titulo}</p>
           <ul className="flex flex-col gap-1">
-            {grupo.itens.map((item) => (
-              <li key={item.caminho}>
+            {grupo.itens.map((item, i) => (
+              <li key={item.caminho} className="surgir" style={{ '--i': i } as CSSProperties}>
                 <NavLink
                   to={item.caminho}
                   end={item.caminho === '/'}
@@ -137,7 +137,7 @@ function ListaNavegacao({ aoNavegar }: { aoNavegar?: () => void }) {
                     cn(
                       'group flex items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-bold transition-all',
                       isActive
-                        ? 'border-marca/40 bg-marca-suave text-marca shadow-sm'
+                        ? 'brilho-neon border-marca/40 bg-marca-suave text-marca'
                         : 'border-transparent text-texto-suave hover:border-borda hover:bg-superficie-2 hover:text-texto',
                     )
                   }
@@ -196,11 +196,14 @@ export function Layout() {
 
   return (
     <div className="min-h-dvh">
+      <div className="fundo-futurista" aria-hidden>
+        <div className="grade" />
+      </div>
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-superficie focus:px-3 focus:py-2">
         Pular para o conteúdo
       </a>
 
-      <header className="nao-imprimir sticky top-0 z-30 border-b border-borda bg-cabecalho/95 backdrop-blur-md">
+      <header className="vidro nao-imprimir sticky top-0 z-30 border-b border-borda bg-cabecalho">
         <div className="mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-2 sm:h-16 sm:gap-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-1 sm:gap-4">
             <button
@@ -224,22 +227,25 @@ export function Layout() {
             <MenuPerfil />
           </div>
         </div>
+        <div className="linha-luz absolute inset-x-0 -bottom-px h-px" aria-hidden />
       </header>
 
       <main id="conteudo" className="mx-auto w-full max-w-7xl px-3 pb-28 pt-5 sm:px-6 lg:pb-12 lg:pt-8">
         <AvisoAssinatura />
-        <Outlet />
+        <div key={local.pathname} className="entrar-pagina">
+          <Outlet />
+        </div>
       </main>
 
       {/* Atalhos no celular */}
-      <nav aria-label="Atalhos" className="nao-imprimir fixed inset-x-0 bottom-0 z-30 border-t border-borda bg-cabecalho/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label="Atalhos" className="vidro nao-imprimir fixed inset-x-0 bottom-0 z-30 border-t border-borda bg-cabecalho pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="grid grid-cols-5">
           {atalhos.map((item) => (
             <li key={item.caminho}>
               <NavLink
                 to={item.caminho}
                 end={item.caminho === '/'}
-                className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold', isActive ? 'text-marca' : 'text-texto-suave')}
+                className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold transition-colors', isActive ? 'texto-neon text-marca' : 'text-texto-suave')}
               >
                 <item.icone className="size-5" aria-hidden />
                 {item.rotulo}
@@ -258,8 +264,8 @@ export function Layout() {
       {/* Menu completo (abre pela esquerda, em qualquer tela) */}
       {menuAberto && (
         <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Menu">
-          <button type="button" className="absolute inset-0 bg-slate-950/70 backdrop-blur-sm" aria-label="Fechar menu" onClick={() => setMenuAberto(false)} />
-          <div className="absolute inset-y-0 left-0 flex w-[min(320px,86vw)] flex-col gap-6 overflow-y-auto border-r border-borda bg-cabecalho px-3 py-4 shadow-2xl">
+          <button type="button" className="aparecer absolute inset-0 bg-black/60 backdrop-blur-sm" aria-label="Fechar menu" onClick={() => setMenuAberto(false)} />
+          <div className="deslizar-esquerda absolute inset-y-0 left-0 flex w-[min(320px,86vw)] flex-col gap-6 overflow-y-auto border-r border-marca/20 bg-superficie-solida px-3 py-4 shadow-[0_0_60px_-10px_rgb(var(--neon)/0.35)]">
             <div className="flex items-center justify-between px-1">
               <Logo />
               <button type="button" onClick={() => setMenuAberto(false)} className="rounded-xl p-2 text-texto-suave hover:bg-superficie-2 hover:text-texto" aria-label="Fechar menu">

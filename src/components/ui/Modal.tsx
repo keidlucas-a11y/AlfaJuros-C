@@ -51,7 +51,7 @@ export function Modal({ aberto, aoFechar, titulo, descricao, children, rodape, l
         if (e.target === e.currentTarget && !bloqueado) aoFechar();
       }}
       className={cn(
-        'm-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-3xl border border-borda bg-superficie p-0 text-texto shadow-2xl',
+        'abrir-modal m-0 mt-auto max-h-[92dvh] w-full max-w-none rounded-t-3xl border border-borda bg-superficie-solida p-0 text-texto shadow-2xl',
         'sm:m-auto sm:rounded-3xl',
         LARGURAS[largura],
       )}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Table2, BarChart3 } from 'lucide-react';
 import { formatarBRL, centavos } from '@/lib/dinheiro';
 import type { MesRecebido } from './indicadores';
@@ -121,8 +121,8 @@ export function GraficoRecebido({ serie }: { serie: MesRecebido[] }) {
               const temLucro = m.lucro > 0;
               return (
                 <g key={m.mes} opacity={foco === null || foco === i ? 1 : 0.45}>
-                  {m.principal > 0 && <path d={caminho(x, yPrincipal, base, !temLucro)} fill={SERIES[1]!.cor} />}
-                  {temLucro && <path d={caminho(x, yTotal, m.principal > 0 ? yPrincipal - GAP : base, true)} fill={SERIES[0]!.cor} />}
+                  {m.principal > 0 && <path className="crescer" style={{ '--i': i } as CSSProperties} d={caminho(x, yPrincipal, base, !temLucro)} fill={SERIES[1]!.cor} />}
+                  {temLucro && <path className="crescer" style={{ '--i': i + 0.5 } as CSSProperties} d={caminho(x, yTotal, m.principal > 0 ? yPrincipal - GAP : base, true)} fill={SERIES[0]!.cor} />}
                   <text x={x + barra / 2} y={A - 8} textAnchor="middle" fontSize={11} fill="var(--texto-suave)">
                     {rotuloMes(m.mes)}
                   </text>
@@ -144,7 +144,7 @@ export function GraficoRecebido({ serie }: { serie: MesRecebido[] }) {
           {ativo && foco !== null && !vazio && (
             <div
               role="status"
-              className="pointer-events-none absolute top-0 rounded-xl border border-borda bg-superficie px-3 py-2 text-xs shadow-lg"
+              className="cair pointer-events-none absolute top-0 rounded-xl border border-marca/30 bg-superficie-solida px-3 py-2 text-xs shadow-[0_0_24px_-8px_rgb(var(--neon)/0.5)]"
               style={{ left: `${((margem.esq + faixa * foco + faixa / 2) / L) * 100}%`, transform: `translateX(${foco > serie.length / 2 ? '-100%' : '0'})` }}
             >
               <p className="mb-1 font-semibold">

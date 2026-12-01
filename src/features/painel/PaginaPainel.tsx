@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -16,7 +16,7 @@ import {
   UserPlus,
   Wallet,
 } from 'lucide-react';
-import { Cartao, Esqueleto, EstadoErro, EstadoVazio, Etiqueta, IconeCor, Indicador, Rotulo, Valor } from '@/components/ui/Exibicao';
+import { Cartao, Esqueleto, EstadoErro, EstadoVazio, Etiqueta, IconeCor, Indicador, Rotulo, Valor, ValorAnimado } from '@/components/ui/Exibicao';
 import { cn } from '@/lib/cn';
 import { hoje } from '@/lib/datas';
 import { centavos } from '@/lib/dinheiro';
@@ -36,10 +36,13 @@ function Dinheiro({ valor }: { valor: number }) {
   return (
     <>
       {valor < 0 && '− '}
-      <Valor centavos={centavos(Math.abs(valor))} />
+      <ValorAnimado centavos={centavos(Math.abs(valor))} />
     </>
   );
 }
+
+/** Ordem de entrada em cascata. */
+const ordem = (i: number) => ({ '--i': i }) as CSSProperties;
 
 /** Atalho redondo do topo (acordos, simulador, brique) — como na versão antiga. */
 function Atalho({ para, rotulo, children, cor }: { para: string; rotulo: string; children: ReactNode; cor: string }) {
@@ -49,7 +52,7 @@ function Atalho({ para, rotulo, children, cor }: { para: string; rotulo: string;
       title={rotulo}
       aria-label={rotulo}
       className={cn(
-        'group flex size-10 items-center justify-center rounded-xl border border-borda bg-superficie-2 shadow-sm transition-all active:scale-95 [&>svg]:size-5 [&>svg]:transition-transform group-hover:[&>svg]:scale-110',
+        'group flex size-10 items-center justify-center rounded-xl border border-borda bg-superficie-2 shadow-sm transition-all hover:-translate-y-0.5 active:scale-95 [&>svg]:size-5 [&>svg]:transition-transform group-hover:[&>svg]:scale-110',
         cor,
       )}
     >
@@ -63,9 +66,9 @@ function AcaoRapida({ para, icone, children }: { para: string; icone: ReactNode;
   return (
     <Link
       to={para}
-      className="group flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-superficie p-2.5 text-xs font-bold shadow-cartao transition-all hover:border-emerald-400/80 hover:bg-superficie-2 active:scale-[0.99] sm:gap-3 sm:rounded-2xl sm:p-4 sm:text-base"
+      className="vidro cartao-neon group flex items-center justify-center gap-2 rounded-xl border border-marca/35 bg-superficie p-2.5 text-xs font-bold shadow-cartao active:scale-[0.99] sm:gap-3 sm:rounded-2xl sm:p-4 sm:text-base"
     >
-      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 transition-all group-hover:scale-105 dark:text-emerald-400 sm:size-9 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-5">
+      <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-marca/30 bg-marca/10 text-marca transition-all group-hover:scale-110 group-hover:shadow-[0_0_18px_-4px_rgb(var(--neon)/0.7)] sm:size-9 sm:rounded-xl [&>svg]:size-4 sm:[&>svg]:size-5">
         {icone}
       </span>
       <span className="truncate">{children}</span>
@@ -114,9 +117,9 @@ export function PaginaPainel() {
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
       {/* 1. Saudação + atalhos */}
-      <Cartao className="flex items-center justify-between gap-4">
+      <Cartao className="surgir flex items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-3.5">
-          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl border-2 border-marca/40 bg-gradient-to-tr from-cyan-500/30 via-sky-500/20 to-emerald-500/30 text-lg font-black shadow-lg shadow-cyan-500/10 sm:size-14 sm:text-xl">
+          <span className="brilho-neon flex size-12 shrink-0 items-center justify-center rounded-2xl border-2 border-marca/40 bg-gradient-to-tr from-marca/30 via-cyan-500/15 to-marca/10 text-lg font-black sm:size-14 sm:text-xl">
             {iniciais || '?'}
           </span>
           <div className="min-w-0">
@@ -138,7 +141,7 @@ export function PaginaPainel() {
       </Cartao>
 
       {/* 2. Ações rápidas */}
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-4">
+      <div className="surgir grid grid-cols-2 gap-2.5 sm:gap-4" style={ordem(1)}>
         <AcaoRapida para="/clientes?novo=1" icone={<UserPlus />}>
           Criar novo cliente
         </AcaoRapida>
@@ -170,7 +173,7 @@ export function PaginaPainel() {
       ) : (
         <>
           {/* 3. Resumo financeiro */}
-          <Cartao className="flex flex-col gap-4">
+          <Cartao className="surgir flex flex-col gap-4" style={ordem(2)}>
             <div className="flex items-center justify-between border-b border-borda pb-3">
               <Rotulo>Resumo financeiro</Rotulo>
               <button
@@ -185,22 +188,23 @@ export function PaginaPainel() {
             </div>
 
             {/* Meu lucro (destaque) */}
-            <div className="relative overflow-hidden rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-superficie-2 via-superficie-2 to-emerald-500/10 p-4 sm:p-5">
+            <div className="borda-viva relative overflow-hidden rounded-2xl border border-marca/25 bg-gradient-to-r from-superficie-2 via-superficie-2 to-marca/10 p-4 sm:p-5">
+              <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-marca/15 blur-3xl" aria-hidden />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-extrabold uppercase tracking-wider">Meu lucro</span>
-                  <span className="size-2 animate-pulse rounded-full bg-emerald-400" aria-hidden />
+                  <span className="ponto-vivo size-2 rounded-full bg-marca" aria-hidden />
                 </div>
-                <span className="flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-superficie px-3 py-1.5 text-xs">
+                <span className="flex items-center gap-2 rounded-xl border border-marca/30 bg-superficie px-3 py-1.5 text-xs">
                   <span className="text-texto-suave">Recebido no mês:</span>
-                  <span className="font-mono font-black text-sucesso">{oculto ? 'R$ •••' : <Dinheiro valor={ind.mes.recebido} />}</span>
+                  <span className="font-mono font-black text-marca">{oculto ? 'R$ •••' : <Dinheiro valor={ind.mes.recebido} />}</span>
                 </span>
               </div>
               <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                <p className="font-mono text-3xl font-black tracking-tight text-sucesso sm:text-4xl" aria-label="Lucro este mês">
+                <p className="texto-neon font-mono text-3xl font-black tracking-tight text-marca sm:text-5xl" aria-label="Lucro este mês">
                   {oculto ? 'R$ •••' : <Dinheiro valor={ind.mes.lucro} />}
                 </p>
-                <span className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-extrabold text-sucesso">este mês</span>
+                <span className="rounded-lg border border-marca/25 bg-marca/10 px-2.5 py-0.5 text-xs font-extrabold text-marca">este mês</span>
               </div>
               <p className="mt-1 text-xs text-texto-suave">Juros e multas recebidos (capital devolvido não conta como lucro).</p>
               <Link to="/relatorios" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-marca hover:underline">
@@ -208,7 +212,7 @@ export function PaginaPainel() {
               </Link>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="cascata grid grid-cols-2 gap-3 lg:grid-cols-4">
               <Link to="/emprestimos" className="block">
                 <Indicador
                   rotulo="Capital na rua"
@@ -243,19 +247,19 @@ export function PaginaPainel() {
               <Link to="/caixa" className="block">
                 <Indicador
                   rotulo="Saldo em caixa"
-                  cor="esmeralda"
+                  cor="lima"
                   icone={<Landmark />}
                   oculto={oculto}
                   destaque={ind.saldoCaixa < 0 ? 'perigo' : undefined}
                   valor={<Dinheiro valor={ind.saldoCaixa} />}
                   detalhe={ind.saldoCaixa < 0 ? 'Negativo: lance seus aportes' : 'Disponível para emprestar'}
-                  className="transition-colors hover:border-emerald-500/40"
+                  className="hover:border-marca/40"
                 />
               </Link>
             </div>
           </Cartao>
 
-          <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+          <div className="surgir grid gap-5 lg:grid-cols-[1fr_340px]" style={ordem(3)}>
             <Cartao className="flex flex-col gap-4">
               <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
