@@ -74,6 +74,13 @@
   backdrop-filter: blur(14px) saturate(140%);
   -webkit-backdrop-filter: blur(14px) saturate(140%);
 }
+/* O blur cria uma camada própria por cartão: uma lista aberta (ex.: seletor de cliente)
+   ficaria por baixo do cartão seguinte. O cartão com lista aberta vem para a frente. */
+.vidro:has([role='combobox'][aria-expanded='true']),
+.cascata > :has([role='combobox'][aria-expanded='true']) {
+  position: relative;
+  z-index: 30;
+}
 
 /* Cartão que "acende" ao passar o mouse. */
 .cartao-neon {

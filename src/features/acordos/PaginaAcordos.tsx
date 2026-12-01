@@ -1,8 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, HandCoins, Handshake, Plus, Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, CheckCircle2, HandCoins, Handshake, Plus, Search, Target } from 'lucide-react';
 import { CabecalhoPagina, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Indicador, Valor, ValorAnimado } from '@/components/ui/Exibicao';
-import { Tabela, type Coluna } from '@/components/ui/Tabela';
 import { cn } from '@/lib/cn';
 import { formatarDataBR, hoje, paraDataISO } from '@/lib/datas';
 import { centavos } from '@/lib/dinheiro';
@@ -18,10 +17,84 @@ const FILTROS: { valor: FiltroEmprestimos; rotulo: string }[] = [
   { valor: 'TODOS', rotulo: 'Todos' },
 ];
 
-const botaoNovo = 'inline-flex h-10 items-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca shadow-sm hover:bg-marca-forte';
+const botaoNovo = 'reflexo inline-flex h-10 items-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca shadow-[0_0_20px_-6px_rgb(var(--neon)/0.6)] hover:bg-marca-forte';
+
+function CartaoAcordo({ e, hoje: dataHoje }: { e: ResumoEmprestimo; hoje: string }) {
+  const s = situacaoContrato(e, dataHoje);
+  const total = e.valor_total + e.entrada;
+  const pago = e.total_recebido + e.entrada;
+  const pct = total > 0 ? Math.min(100, (pago / total) * 100) : 0;
+  const ativo = e.status === 'ATIVO';
+  const atrasado = ativo && e.parcelas_atrasadas > 0;
+  return (
+    <li>
+      <Link
+        to={`/emprestimos/${e.id}`}
+        className={cn('vidro cartao-neon flex h-full flex-col gap-3 rounded-2xl border bg-superficie p-4 shadow-cartao', atrasado ? 'border-perigo/35' : 'border-borda')}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              'flex size-11 shrink-0 items-center justify-center rounded-xl border',
+              atrasado ? 'border-perigo/40 bg-perigo/10 text-perigo' : 'border-amber-500/30 bg-amber-500/10 text-amber-500',
+            )}
+            aria-hidden
+          >
+            {e.status === 'QUITADO' ? <CheckCircle2 className="size-5" /> : <Handshake className="size-5" />}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-bold">{e.cliente_nome}</p>
+            <p className="text-xs text-texto-suave">
+              Acordo nº {e.numero} · {formatarDataBR(paraDataISO(e.data_emprestimo)!)}
+            </p>
+            <div className="mt-1.5">
+              <Etiqueta tom={s.tom}>{e.status === 'QUITADO' ? 'Acordo quitado' : s.rotulo}</Etiqueta>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-texto-suave">Total acordado</p>
+            <p className="valor text-lg font-black">
+              <Valor centavos={centavos(total)} />
+            </p>
+          </div>
+        </div>
+        <dl className="grid grid-cols-3 gap-2 rounded-xl border border-borda bg-superficie-2 px-3 py-2 text-xs">
+          <div>
+            <dt className="text-texto-suave">Entrada</dt>
+            <dd className="valor font-semibold">
+              <Valor centavos={centavos(e.entrada)} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-texto-suave">Já pago</dt>
+            <dd className="valor font-semibold text-marca">
+              <Valor centavos={centavos(pago)} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-texto-suave">{ativo ? 'Devido hoje' : 'Restante'}</dt>
+            <dd className={cn('valor font-semibold', atrasado && 'text-perigo')}>
+              <Valor centavos={centavos(ativo ? e.total_devido : 0)} />
+            </dd>
+          </div>
+        </dl>
+        <div>
+          <div className="mb-1 flex justify-between text-xs text-texto-suave">
+            <span>
+              {e.parcelas_pagas} de {e.quantidade_parcelas} parcelas pagas
+            </span>
+            <span className="valor font-bold text-texto">{Math.round(pct)}% cumprido</span>
+          </div>
+          <div className="h-2 overflow-hidden rounded-full bg-superficie-2" aria-hidden>
+            <div className={cn('h-full rounded-full', atrasado ? 'bg-perigo' : 'bg-gradient-to-r from-amber-500 to-marca')} style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+      </Link>
+    </li>
+  );
+}
 
 export function PaginaAcordos() {
-  const navegar = useNavigate();
   const consulta = useResumosEmprestimos();
   const [busca, setBusca] = useState('');
   const buscaAdiada = useDeferredValue(busca);
@@ -39,66 +112,10 @@ export function PaginaAcordos() {
       recebido: acordos.reduce((s, e) => s + e.total_recebido + e.entrada, 0),
       atrasados: atrasados.length,
       emAtraso: atrasados.reduce((s, e) => s + e.total_devido, 0),
+      acordado: acordos.filter((e) => e.status !== 'RENEGOCIADO').reduce((s, e) => s + e.valor_total + e.entrada, 0),
       contagem: Object.fromEntries(FILTROS.map((f) => [f.valor, filtrarEmprestimos(acordos, f.valor, '').length])) as Record<FiltroEmprestimos, number>,
     };
   }, [acordos]);
-
-  const colunas: Coluna<ResumoEmprestimo>[] = [
-    {
-      chave: 'cliente',
-      titulo: 'Acordo',
-      principal: true,
-      render: (e) => (
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{e.cliente_nome}</p>
-          <p className="text-xs font-normal text-texto-suave">
-            Acordo nº {e.numero} · {formatarDataBR(paraDataISO(e.data_emprestimo)!)}
-          </p>
-        </div>
-      ),
-    },
-    {
-      chave: 'valor',
-      titulo: 'Valor do acordo',
-      alinhamento: 'direita',
-      ocultarNoCelular: true,
-      render: (e) => (
-        <div>
-          <Valor centavos={centavos(e.valor_total + e.entrada)} />
-          {e.entrada > 0 && (
-            <p className="text-xs text-texto-suave">
-              entrada <Valor centavos={centavos(e.entrada)} />
-            </p>
-          )}
-        </div>
-      ),
-    },
-    {
-      chave: 'parcelas',
-      titulo: 'Parcelas',
-      alinhamento: 'centro',
-      ocultarNoCelular: true,
-      render: (e) => (
-        <span className="valor">
-          {e.parcelas_pagas}/{e.quantidade_parcelas}
-        </span>
-      ),
-    },
-    {
-      chave: 'devido',
-      titulo: 'Devido hoje',
-      alinhamento: 'direita',
-      render: (e) => (e.status === 'ATIVO' ? <Valor centavos={centavos(e.total_devido)} forte /> : <span className="text-texto-suave">—</span>),
-    },
-    {
-      chave: 'situacao',
-      titulo: 'Situação',
-      render: (e) => {
-        const s = situacaoContrato(e, dataHoje);
-        return <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>;
-      },
-    },
-  ];
 
   return (
     <>
@@ -113,7 +130,7 @@ export function PaginaAcordos() {
       />
 
       {acordos.length > 0 && (
-        <div className="cascata mb-5 grid gap-3 sm:grid-cols-3">
+        <div className="cascata mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Indicador
             rotulo="A receber em acordos"
             cor="ambar"
@@ -127,6 +144,13 @@ export function PaginaAcordos() {
             icone={<HandCoins />}
             valor={<><ValorAnimado centavos={centavos(totais.recebido)} /></>}
             detalhe={<>Entradas + parcelas pagas</>}
+          />
+          <Indicador
+            rotulo="Cumprimento"
+            cor="violeta"
+            icone={<Target />}
+            valor={<span className="valor">{totais.acordado > 0 ? Math.round((totais.recebido / totais.acordado) * 100) : 0}%</span>}
+            detalhe="Do total acordado já foi pago"
           />
           <Indicador
             rotulo="Acordos em atraso"
@@ -160,10 +184,10 @@ export function PaginaAcordos() {
               onClick={() => setFiltro(f.valor)}
               className={cn(
                 'whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                filtro === f.valor ? 'bg-superficie text-texto shadow-sm' : 'text-texto-suave hover:text-texto',
+                filtro === f.valor ? 'bg-marca text-sobre-marca shadow-[0_0_16px_-6px_rgb(var(--neon)/0.8)]' : 'text-texto-suave hover:text-texto',
               )}
             >
-              {f.rotulo} <span className="text-texto-suave">({totais.contagem[f.valor] ?? 0})</span>
+              {f.rotulo} <span className="opacity-70">({totais.contagem[f.valor] ?? 0})</span>
             </button>
           ))}
         </div>
@@ -186,7 +210,11 @@ export function PaginaAcordos() {
       ) : lista.length === 0 ? (
         <EstadoVazio titulo="Nenhum acordo neste filtro" descricao="Confira a busca ou escolha outro filtro." />
       ) : (
-        <Tabela rotulo="Acordos" colunas={colunas} linhas={lista} chaveLinha={(e) => e.id} aoClicarLinha={(e) => navegar(`/emprestimos/${e.id}`)} />
+        <ul className="cascata grid gap-3 lg:grid-cols-2" aria-label="Acordos">
+          {lista.map((e) => (
+            <CartaoAcordo key={e.id} e={e} hoje={dataHoje} />
+          ))}
+        </ul>
       )}
     </>
   );

@@ -9,6 +9,7 @@ import { PaginaAcordos } from '@/features/acordos/PaginaAcordos';
 import { PaginaNovoAcordo } from '@/features/acordos/PaginaNovoAcordo';
 import { PaginaSimulador } from '@/features/simulador/PaginaSimulador';
 import { PaginaCobrancas } from '@/features/cobrancas/PaginaCobrancas';
+import { PaginaCalendario } from '@/features/calendario/PaginaCalendario';
 import { PaginaCaixa } from '@/features/caixa/PaginaCaixa';
 import { PaginaBrique } from '@/features/brique/PaginaBrique';
 import { PaginaPainel } from '@/features/painel/PaginaPainel';
@@ -60,6 +61,7 @@ const TELAS_PRONTAS: Record<string, ReactNode> = {
   '/acordos': <PaginaAcordos />,
   '/simulador': <PaginaSimulador />,
   '/cobrancas': <PaginaCobrancas />,
+  '/calendario': <PaginaCalendario />,
   '/caixa': <PaginaCaixa />,
   '/brique': <PaginaBrique />,
   '/configuracoes': <PaginaConfiguracoes />,

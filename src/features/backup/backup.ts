@@ -2,10 +2,13 @@
  * Backup da conta pelo app: baixa TODOS os dados do dono (o RLS garante que só os dele)
  * num .zip com um JSON por tabela (cópia fiel) e planilhas CSV das principais (para ler no Excel).
  */
+import { z } from 'zod';
 import { buscarTodas } from '@/lib/consultas';
 import { centavos, formatarBRL } from '@/lib/dinheiro';
 import { getSupabase } from '@/lib/supabase';
 import { gerarCSV, reaisCSV } from '@/features/relatorios/relatorios';
+import type { Json } from '@/lib/banco.tipos';
+import { chamarRpc } from '@/features/emprestimos/api';
 
 /** Tabelas que a conta pode ler, na ordem em que um restauro precisaria delas. */
 export const TABELAS = [
@@ -174,7 +177,97 @@ export async function gerarZip(d: DadosBackup, geradoEm: Date): Promise<Blob> {
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
 }
 
-export function nomeArquivo(geradoEm: Date): string {
+export function nomeArquivo(geradoEm: Date, prefixo = 'alfajuros-backup'): string {
   const p = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' }).format(geradoEm);
-  return `alfajuros-backup-${p.replace(' ', '_').replace(':', 'h')}.zip`;
+  return `${prefixo}-${p.replace(' ', '_').replace(':', 'h')}.zip`;
+}
+
+/** Lê todas as tabelas, avisando o progresso. */
+export async function coletarDados(aoAvancar?: (atual: Tabela, feitas: number) => void): Promise<DadosBackup> {
+  const dados = {} as DadosBackup;
+  for (const [i, t] of TABELAS.entries()) {
+    aoAvancar?.(t, i);
+    dados[t] = await lerTabela(t);
+  }
+  return dados;
+}
+
+// -----------------------------------------------------------------------------
+// Restauração
+// -----------------------------------------------------------------------------
+
+/** O que a restauração troca. Assinatura e histórico (auditoria) nunca voltam. */
+export const TABELAS_RESTAURADAS = TABELAS.filter((t) => t !== 'assinaturas' && t !== 'auditoria');
+
+export interface ArquivoBackup {
+  geradoEm: string | null;
+  dados: DadosBackup;
+}
+
+export class ErroArquivoBackup extends Error {}
+
+/** Abre o .zip baixado na tela Backup e confere se é mesmo um backup do AlfaJuros. */
+export async function lerArquivoBackup(arquivo: Blob): Promise<ArquivoBackup> {
+  const { default: JSZip } = await import('jszip');
+  let zip: InstanceType<typeof JSZip>;
+  try {
+    zip = await JSZip.loadAsync(arquivo);
+  } catch {
+    throw new ErroArquivoBackup('Este arquivo não é um .zip válido. Escolha o arquivo "alfajuros-backup-….zip".');
+  }
+  const manifestoTexto = await zip.file('manifesto.json')?.async('string');
+  if (!manifestoTexto || !zip.file('dados/clientes.json')) {
+    throw new ErroArquivoBackup('Este .zip não é um backup do AlfaJuros (falta o manifesto ou a pasta "dados").');
+  }
+  let manifesto: { versao?: number; gerado_em?: string };
+  try {
+    manifesto = JSON.parse(manifestoTexto);
+  } catch {
+    throw new ErroArquivoBackup('O manifesto do backup está corrompido.');
+  }
+  if (manifesto.versao !== 2) throw new ErroArquivoBackup('Este backup é de uma versão antiga do sistema e não pode ser restaurado pela tela.');
+
+  const dados = {} as DadosBackup;
+  for (const t of TABELAS) {
+    const texto = await zip.file(`dados/${t}.json`)?.async('string');
+    let linhas: unknown = [];
+    if (texto) {
+      try {
+        linhas = JSON.parse(texto);
+      } catch {
+        throw new ErroArquivoBackup(`O arquivo dados/${t}.json está corrompido.`);
+      }
+    }
+    if (!Array.isArray(linhas) || linhas.some((l) => typeof l !== 'object' || l === null)) {
+      throw new ErroArquivoBackup(`O arquivo dados/${t}.json está corrompido.`);
+    }
+    dados[t] = linhas as Record<string, unknown>[];
+  }
+  return { geradoEm: manifesto.gerado_em ?? null, dados };
+}
+
+/** O backup é desta conta? (o servidor confere de novo; aqui é só para avisar antes). */
+export function backupDaConta(d: DadosBackup, usuarioId: string): boolean {
+  return TABELAS_RESTAURADAS.every((t) => d[t].every((l) => (t === 'perfis' ? l.id : l.owner_id) === usuarioId));
+}
+
+/** Números principais do arquivo, para conferir antes de restaurar. */
+export function resumoArquivo(d: DadosBackup) {
+  const ativos = d.emprestimos.filter((e) => e.status === 'ATIVO' && !e.excluido_em).length;
+  const saldo = d.lancamentos_caixa.filter((l) => !l.excluido_em).reduce((s, l) => s + (l.tipo === 'ENTRADA' ? 1 : -1) * Number(l.valor ?? 0), 0);
+  return {
+    clientes: d.clientes.length,
+    contratos: d.emprestimos.filter((e) => !e.excluido_em).length,
+    ativos,
+    pagamentos: d.pagamentos.filter((p) => !p.estornado_em).length,
+    lancamentos: d.lancamentos_caixa.filter((l) => !l.excluido_em).length,
+    saldoCaixa: saldo,
+    brique: d.brique_produtos.length,
+  };
+}
+
+/** Troca os dados da conta pelos do backup (no servidor, tudo ou nada). */
+export function restaurarNoServidor(d: DadosBackup): Promise<{ restaurado: Record<string, number> }> {
+  const p_dados = Object.fromEntries(TABELAS_RESTAURADAS.map((t) => [t, d[t]])) as unknown as Json;
+  return chamarRpc('restaurar_backup', { p_chave: crypto.randomUUID(), p_dados }, z.object({ restaurado: z.record(z.string(), z.number()) }));
 }

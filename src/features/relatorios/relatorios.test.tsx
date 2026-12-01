@@ -7,7 +7,7 @@ import type { Lancamento } from '@/features/caixa/caixa';
 import type { Venda } from '@/features/brique/brique';
 import type { Pagamento } from '@/features/emprestimos/api';
 import type { ParcelaSituacao, ResumoEmprestimo } from '@/features/emprestimos/rotulos';
-import { gerarCSV, inadimplencia, periodoDoAtalho, porCliente, reaisCSV, resultadoDoPeriodo } from './relatorios';
+import { gerarCSV, inadimplencia, periodoAnterior, periodoDoAtalho, porCliente, reaisCSV, resultadoDoPeriodo, variacao } from './relatorios';
 
 vi.mock('@/lib/supabase', () => import('@/test/supabaseFalso').then((m) => m.moduloSupabase));
 
@@ -103,6 +103,18 @@ describe('inadimplência e períodos', () => {
     expect(periodoDoAtalho('ESTE_ANO', h)).toEqual({ de: '2026-01-01', ate: '2026-03-15' });
   });
 
+  it('período de comparação e variação', () => {
+    const h = dataISO('2026-03-15');
+    expect(periodoAnterior(periodoDoAtalho('ESTE_MES', h), 'ESTE_MES')).toEqual({ de: '2026-02-01', ate: '2026-02-15' });
+    expect(periodoAnterior(periodoDoAtalho('MES_PASSADO', h), 'MES_PASSADO')).toEqual({ de: '2026-01-01', ate: '2026-01-31' });
+    expect(periodoAnterior(periodoDoAtalho('ULTIMOS_3', h), 'ULTIMOS_3')).toEqual({ de: '2025-10-01', ate: '2025-12-15' });
+    expect(periodoAnterior(periodoDoAtalho('ESTE_ANO', h), 'ESTE_ANO')).toEqual({ de: '2025-01-01', ate: '2025-03-15' });
+    expect(periodoAnterior({ de: dataISO('2026-03-10'), ate: dataISO('2026-03-19') }, 'PERSONALIZADO')).toEqual({ de: '2026-02-28', ate: '2026-03-09' });
+    expect(variacao(150, 100)).toBe(50);
+    expect(variacao(50, -100)).toBe(150);
+    expect(variacao(100, 0)).toBeNull();
+  });
+
   it('CSV para o Excel brasileiro', () => {
     expect(reaisCSV(123456)).toBe('1234,56');
     expect(reaisCSV(-500)).toBe('-5,00');
@@ -127,13 +139,14 @@ describe('tela de relatórios', () => {
     expect(screen.getByLabelText('Dinheiro novo emprestado')).toHaveTextContent('R$ 1.000,00');
 
     await userEvent.click(screen.getByRole('button', { name: 'Por cliente' }));
-    const tabela = within(screen.getByRole('table', { name: 'Clientes' }));
-    expect(tabela.getByText('Ana')).toBeInTheDocument();
-    expect(tabela.getByText('20 dias de atraso')).toBeInTheDocument();
+    const lista = within(screen.getByRole('list', { name: 'Clientes' }));
+    expect(lista.getByText('Ana')).toBeInTheDocument();
+    expect(lista.getByText('20 dias de atraso')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Inadimplência' }));
     expect(screen.getByLabelText('Taxa de inadimplência')).toHaveTextContent('100%');
-    const faixas = within(screen.getByRole('table', { name: 'Inadimplência por faixa' }));
-    expect(faixas.getByText('16 a 30 dias').closest('tr')).toHaveTextContent('R$ 1.600,00');
+    const faixas = within(screen.getByRole('list', { name: 'Inadimplência por faixa' }));
+    expect(faixas.getByText('16 a 30 dias').closest('li')).toHaveTextContent('R$ 1.600,00');
+    expect(screen.getByText('Crítico')).toBeInTheDocument();
   });
 });

@@ -26,6 +26,8 @@ export interface MesRecebido {
   mes: string;
   principal: number;
   lucro: number;
+  /** Tudo que entrou no mês (capital + lucro). */
+  recebido: number;
 }
 
 export interface VencimentoDoDia {
@@ -44,8 +46,16 @@ export interface Indicadores {
   venceHoje: { valor: number; itens: VencimentoDoDia[] };
   proximos7Dias: { valor: number; quantidade: number };
   mes: { recebido: number; lucro: number; emprestado: number; novosContratos: number };
+  /** Desde o início (pagamentos não estornados). */
+  acumulado: { lucro: number; recebido: number };
   /** Últimos 6 meses, do mais antigo ao atual. */
   serie: MesRecebido[];
+  /** Os últimos 12 meses. */
+  serieAno: MesRecebido[];
+  /** Ainda a vencer: mês atual (de hoje em diante) e os 3 próximos. */
+  previsao: { mes: string; valor: number }[];
+  /** Devido em cada um dos próximos 7 dias (hoje incluído). */
+  proximosDias: { data: DataISO; valor: number }[];
   piores: ResumoEmprestimo[];
   emAnalise: number;
 }
@@ -76,20 +86,40 @@ export function calcularIndicadores({ contratos, parcelas, pagamentos, lancament
   }
   itensHoje.sort((a, b) => b.parcela.total_devido - a.parcela.total_devido);
 
-  // Recebimentos por mês (últimos 6).
+  // Recebimentos por mês (últimos 12; o painel mostra 6 ou 12).
   const mesAtual = mesDe(hoje);
-  const meses = Array.from({ length: 6 }, (_, i) => mesDe(adicionarMeses(dataISO(`${mesAtual}-01`), i - 5)));
-  const serie = new Map<string, MesRecebido>(meses.map((m) => [m, { mes: m, principal: 0, lucro: 0 }]));
+  const meses = Array.from({ length: 12 }, (_, i) => mesDe(adicionarMeses(dataISO(`${mesAtual}-01`), i - 11)));
+  const serie = new Map<string, MesRecebido>(meses.map((m) => [m, { mes: m, principal: 0, lucro: 0, recebido: 0 }]));
   let recebidoMes = 0;
+  const acumulado = { lucro: 0, recebido: 0 };
   for (const p of pagamentos) {
     if (p.estornado_em) continue;
     const m = p.data_pagamento.slice(0, 7);
+    acumulado.lucro += lucroDoPagamento(p);
+    acumulado.recebido += p.valor;
     const linha = serie.get(m);
     if (linha) {
       linha.lucro += lucroDoPagamento(p);
       linha.principal += p.principal_pago;
+      linha.recebido += p.valor;
     }
     if (m === mesAtual) recebidoMes += p.valor;
+  }
+
+  // Previsto: o que ainda vai vencer neste mês (a partir de hoje) e nos 3 próximos.
+  const mesesPrevisao = Array.from({ length: 4 }, (_, i) => mesDe(adicionarMeses(dataISO(`${mesAtual}-01`), i)));
+  const previsao = new Map(mesesPrevisao.map((m) => [m, 0]));
+  // Próximos 7 dias, dia a dia (hoje incluído).
+  const dias = Array.from({ length: 7 }, (_, i) => adicionarDias(hoje, i));
+  const porDia = new Map(dias.map((d) => [d as string, 0]));
+  for (const p of parcelas) {
+    if (p.status !== 'EM_ABERTO' && p.status !== 'PARCIAL') continue;
+    if (!porId.has(p.emprestimo_id)) continue;
+    const venc = paraDataISO(p.vencimento)!;
+    if (venc < hoje) continue;
+    const m = venc.slice(0, 7);
+    if (previsao.has(m)) previsao.set(m, previsao.get(m)! + p.total_devido);
+    if (porDia.has(venc)) porDia.set(venc, porDia.get(venc)! + p.total_devido);
   }
 
   // Dinheiro novo emprestado no mês (acordo não é dinheiro novo; proposta e rejeitado não saíram do caixa).
@@ -114,7 +144,11 @@ export function calcularIndicadores({ contratos, parcelas, pagamentos, lancament
       emprestado: novos.reduce((s, c) => s + c.valor_principal, 0),
       novosContratos: novos.length,
     },
-    serie: [...serie.values()],
+    acumulado,
+    serie: [...serie.values()].slice(-6),
+    serieAno: [...serie.values()],
+    previsao: mesesPrevisao.map((m) => ({ mes: m, valor: previsao.get(m)! })),
+    proximosDias: dias.map((d) => ({ data: d, valor: porDia.get(d)! })),
     piores: [...atrasados].sort((a, b) => b.total_devido - a.total_devido || b.dias_atraso - a.dias_atraso).slice(0, 5),
     emAnalise: contratos.filter((c) => c.status === 'EM_ANALISE').length,
   };

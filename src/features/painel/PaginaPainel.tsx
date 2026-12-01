@@ -18,8 +18,8 @@ import {
 } from 'lucide-react';
 import { Cartao, Esqueleto, EstadoErro, EstadoVazio, Etiqueta, IconeCor, Indicador, Rotulo, Valor, ValorAnimado } from '@/components/ui/Exibicao';
 import { cn } from '@/lib/cn';
-import { hoje } from '@/lib/datas';
-import { centavos } from '@/lib/dinheiro';
+import { formatarDataBR, hoje } from '@/lib/datas';
+import { centavos, formatarBRL } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
 import { gravarPreferencia, lerPreferencia } from '@/lib/preferencias';
 import { useNomeUsuario } from '@/features/auth/sessao';
@@ -28,9 +28,17 @@ import { useLancamentos } from '@/features/caixa/api';
 import { useParcelasAbertas } from '@/features/cobrancas/api';
 import { usePagamentosTodos, useResumosEmprestimos } from '@/features/emprestimos/api';
 import { nomeContrato } from '@/features/emprestimos/rotulos';
+import { CobrancasPainel } from './BlocoCobrancas';
+import { ExtratoLucro } from './ExtratoLucro';
 import { GraficoRecebido } from './GraficoRecebido';
 import { calcularIndicadores } from './indicadores';
 
+const DIAS_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+const NOMES_MES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const nomeDoMes = (mes: string) => NOMES_MES[Number(mes.slice(5, 7)) - 1]!;
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** "R$ 1.350" — sem centavos, para caber nos botões de mês. */
+const compacto = (v: number) => formatarBRL(centavos(Math.round(v / 100) * 100)).replace(/,00$/, '');
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
 
 function Dinheiro({ valor }: { valor: number }) {
@@ -90,6 +98,9 @@ export function PaginaPainel() {
     gravarPreferencia('painel.mostrarValores', v);
   };
   const oculto = !mostrarValores;
+  const [extratoAberto, setExtratoAberto] = useState(false);
+  /** Mês escolhido no "Meu lucro" ('YYYY-MM'), 'TODOS', ou null = mês atual. */
+  const [mesLucro, setMesLucro] = useState<string | null>(null);
 
   const consultas = [contratos, parcelas, pagamentos, lancamentos];
   const erro = consultas.find((c) => c.isError)?.error;
@@ -102,6 +113,19 @@ export function PaginaPainel() {
         : null,
     [pronto, contratos.data, parcelas.data, pagamentos.data, lancamentos.data, dataHoje],
   );
+
+  const mesAtual = ind?.serie.at(-1)?.mes ?? '';
+  const filtroLucro = mesLucro ?? mesAtual;
+  const lucroEscolhido = !ind
+    ? null
+    : filtroLucro === 'TODOS'
+      ? { lucro: ind.acumulado.lucro, recebido: ind.acumulado.recebido, selo: 'todos os meses', rotuloRecebido: 'Recebido total', aria: 'Lucro de todos os meses' }
+      : {
+          ...(ind.serieAno.find((m) => m.mes === filtroLucro) ?? { lucro: 0, recebido: 0 }),
+          selo: filtroLucro === mesAtual ? 'este mês' : `${nomeDoMes(filtroLucro)}/${filtroLucro.slice(2, 4)}`,
+          rotuloRecebido: filtroLucro === mesAtual ? 'Recebido no mês' : `Recebido em ${nomeDoMes(filtroLucro).slice(0, 3)}`,
+          aria: filtroLucro === mesAtual ? 'Lucro este mês' : `Lucro em ${nomeDoMes(filtroLucro)}`,
+        };
 
   const nome = nomeCompleto.split(' ')[0];
   const hora = Number(new Intl.DateTimeFormat('pt-BR', { hour: 'numeric', hourCycle: 'h23', timeZone: 'America/Sao_Paulo' }).format(new Date()));
@@ -183,28 +207,78 @@ export function PaginaPainel() {
             </div>
 
             {/* Meu lucro (destaque) */}
-            <div className="borda-viva relative overflow-hidden rounded-2xl border border-marca/25 bg-gradient-to-r from-superficie-2 via-superficie-2 to-marca/10 p-4 sm:p-5">
+            <div className="borda-viva relative overflow-clip rounded-2xl border border-marca/25 bg-gradient-to-r from-superficie-2 via-superficie-2 to-marca/10 p-4 sm:p-5">
               <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-marca/15 blur-3xl" aria-hidden />
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className="text-xs font-extrabold uppercase tracking-wider">Meu lucro</span>
                   <span className="ponto-vivo size-2 rounded-full bg-marca" aria-hidden />
                 </div>
-                <span className="flex items-center gap-2 rounded-xl border border-marca/30 bg-superficie px-3 py-1.5 text-xs">
-                  <span className="text-texto-suave">Recebido no mês:</span>
-                  <span className="font-mono font-black text-marca">{oculto ? 'R$ •••' : <Dinheiro valor={ind.mes.recebido} />}</span>
-                </span>
+                <div className="flex flex-wrap gap-2">
+                  <span className="flex items-center gap-2 rounded-xl border border-borda bg-superficie px-3 py-1.5 text-xs">
+                    <span className="text-texto-suave">{lucroEscolhido!.rotuloRecebido}:</span>
+                    <span className="font-mono font-black">{oculto ? 'R$ •••' : <Dinheiro valor={lucroEscolhido!.recebido} />}</span>
+                  </span>
+                  <span className="flex items-center gap-2 rounded-xl border border-marca/30 bg-superficie px-3 py-1.5 text-xs" aria-label="Lucro acumulado total">
+                    <span className="text-texto-suave">Acumulado total:</span>
+                    <span className="font-mono font-black text-marca">{oculto ? 'R$ •••' : <Dinheiro valor={ind.acumulado.lucro} />}</span>
+                  </span>
+                </div>
               </div>
               <div className="mt-3 flex flex-wrap items-baseline gap-2">
-                <p className="texto-neon font-mono text-3xl font-black tracking-tight text-marca sm:text-5xl" aria-label="Lucro este mês">
-                  {oculto ? 'R$ •••' : <Dinheiro valor={ind.mes.lucro} />}
+                <p className="texto-neon font-mono text-3xl font-black tracking-tight text-marca sm:text-5xl" aria-label={lucroEscolhido!.aria}>
+                  {oculto ? 'R$ •••' : <Dinheiro valor={lucroEscolhido!.lucro} />}
                 </p>
-                <span className="rounded-lg border border-marca/25 bg-marca/10 px-2.5 py-0.5 text-xs font-extrabold text-marca">este mês</span>
+                <span className="rounded-lg border border-marca/25 bg-marca/10 px-2.5 py-0.5 text-xs font-extrabold text-marca">{lucroEscolhido!.selo}</span>
               </div>
               <p className="mt-1 text-xs text-texto-suave">Juros e multas recebidos (capital devolvido não conta como lucro).</p>
-              <Link to="/relatorios" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-marca hover:underline">
-                Ver relatório <ArrowRight className="size-3.5" aria-hidden />
-              </Link>
+              <div className="mt-2 flex flex-wrap gap-4">
+                <button type="button" onClick={() => setExtratoAberto(true)} className="inline-flex items-center gap-1 text-xs font-bold text-marca hover:underline">
+                  Ver extrato <ArrowRight className="size-3.5" aria-hidden />
+                </button>
+                <Link to="/relatorios" className="inline-flex items-center gap-1 text-xs font-bold text-marca hover:underline">
+                  Ver relatório <ArrowRight className="size-3.5" aria-hidden />
+                </Link>
+              </div>
+
+              {/* Lucro por mês: escolhe o mês mostrado acima */}
+              <div className="mt-4 flex flex-col gap-2 border-t border-borda pt-3 sm:flex-row sm:items-start">
+                <span className="shrink-0 text-[11px] sm:pt-1.5 font-extrabold uppercase tracking-wider text-texto-suave">Lucro por mês</span>
+                <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0" role="group" aria-label="Lucro por mês">
+                  {[...ind.serie].reverse().map((m) => {
+                    const ativo = filtroLucro === m.mes;
+                    return (
+                      <button
+                        key={m.mes}
+                        type="button"
+                        aria-pressed={ativo}
+                        onClick={() => setMesLucro(m.mes)}
+                        className={cn(
+                          'shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-bold transition-all active:scale-95',
+                          ativo
+                            ? 'border-marca bg-marca text-sobre-marca shadow-[0_0_16px_-6px_rgb(var(--neon)/0.8)]'
+                            : 'border-borda bg-superficie text-texto-suave hover:border-marca/40 hover:text-texto',
+                        )}
+                      >
+                        {maiuscula(nomeDoMes(m.mes))}: <span className="font-mono">{oculto ? 'R$ •••' : compacto(m.lucro)}</span>
+                      </button>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    aria-pressed={filtroLucro === 'TODOS'}
+                    onClick={() => setMesLucro('TODOS')}
+                    className={cn(
+                      'shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1 text-xs font-bold transition-all active:scale-95',
+                      filtroLucro === 'TODOS'
+                        ? 'border-marca bg-marca text-sobre-marca shadow-[0_0_16px_-6px_rgb(var(--neon)/0.8)]'
+                        : 'border-borda bg-superficie text-texto-suave hover:border-marca/40 hover:text-texto',
+                    )}
+                  >
+                    Todos os meses
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="cascata grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -254,15 +328,28 @@ export function PaginaPainel() {
             </div>
           </Cartao>
 
-          <div className="surgir grid gap-5 lg:grid-cols-[1fr_340px]" style={ordem(3)}>
-            <Cartao className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-end justify-between gap-3">
+          <ExtratoLucro aberto={extratoAberto} aoFechar={() => setExtratoAberto(false)} pagamentos={pagamentos.data!} contratos={contratos.data!} hoje={dataHoje} />
+
+          {/* 4. Cobranças a receber (período, totais, cobrar e receber direto daqui) */}
+          <div className="surgir" style={ordem(3)}>
+            <CobrancasPainel parcelas={parcelas.data!} contratos={contratos.data!} pagamentos={pagamentos.data!} hoje={dataHoje} oculto={oculto} />
+          </div>
+
+          <div className="surgir grid gap-5 lg:grid-cols-[1fr_340px]" style={ordem(4)}>
+            <Cartao className="relative flex flex-col gap-4 overflow-hidden">
+              <div className="pointer-events-none absolute -left-24 -top-24 size-64 rounded-full bg-marca/10 blur-3xl" aria-hidden />
+              <div className="relative flex flex-wrap items-end justify-between gap-3">
                 <div>
-                  <h2 className="font-black">Recebido por mês</h2>
-                  <p className="text-xs text-texto-suave">Pagamentos de parcelas nos últimos 6 meses (estornos não contam)</p>
+                  <h2 className="flex items-center gap-2 font-black">
+                    <IconeCor cor="lima" className="size-7">
+                      <TrendingUp />
+                    </IconeCor>
+                    Recebimentos
+                  </h2>
+                  <p className="text-xs text-texto-suave">O que entrou (estornos não contam) e o que ainda vai vencer</p>
                 </div>
               </div>
-              <GraficoRecebido serie={ind.serie} />
+              <GraficoRecebido pagamentos={pagamentos.data!} parcelas={parcelas.data!} contratos={contratos.data!} hoje={dataHoje} />
               <p className="text-xs text-texto-suave">
                 Emprestado este mês: <Valor centavos={centavos(ind.mes.emprestado)} /> em {plural(ind.mes.novosContratos, 'contrato novo', 'contratos novos')}.
                 {ind.emAnalise > 0 && (
@@ -304,9 +391,31 @@ export function PaginaPainel() {
                     ))}
                   </ul>
                 )}
-                <p className="text-xs text-texto-suave">
-                  Próximos 7 dias: <Valor centavos={centavos(ind.proximos7Dias.valor)} /> em {plural(ind.proximos7Dias.quantidade, 'parcela', 'parcelas')}
-                </p>
+                <div className="rounded-xl border border-borda bg-superficie-2 p-2.5">
+                  <p className="mb-2 flex justify-between text-[11px] text-texto-suave">
+                    <span className="font-bold uppercase tracking-wider">Próximos 7 dias</span>
+                    <span>
+                      <Valor centavos={centavos(ind.proximos7Dias.valor + ind.venceHoje.valor)} />
+                    </span>
+                  </p>
+                  <ol className="grid grid-cols-7 items-end gap-1" aria-label="Vencimentos dos próximos 7 dias">
+                    {ind.proximosDias.map((d, i) => {
+                      const maior = Math.max(1, ...ind.proximosDias.map((x) => x.valor));
+                      const dia = new Date(`${d.data}T12:00:00Z`);
+                      return (
+                        <li key={d.data} className="flex flex-col items-center gap-1" title={`${formatarDataBR(d.data)}: ${d.valor ? formatarBRL(centavos(d.valor)) : 'nada vence'}`}>
+                          <div className="flex h-12 w-full items-end justify-center">
+                            <div
+                              className={cn('w-full max-w-5 rounded-t-md', d.valor > 0 ? (i === 0 ? 'bg-alerta shadow-[0_0_10px_-2px_var(--alerta)]' : 'bg-marca') : 'bg-borda')}
+                              style={{ height: d.valor > 0 ? `${Math.max(12, (d.valor / maior) * 100)}%` : '3px' }}
+                            />
+                          </div>
+                          <span className={cn('text-[10px] font-bold', i === 0 ? 'text-alerta' : 'text-texto-suave')}>{i === 0 ? 'hoje' : DIAS_SEMANA[dia.getUTCDay()]}</span>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </div>
               </Cartao>
 
               <Cartao className="flex flex-col gap-3">
@@ -326,9 +435,12 @@ export function PaginaPainel() {
                           <span className="block truncate font-semibold">{c.cliente_nome}</span>
                           <span className="text-xs text-texto-suave">{nomeContrato(c)}</span>
                         </Link>
-                        <div className="text-right">
+                        <div className="flex flex-col items-end gap-1">
                           <Valor centavos={centavos(c.total_devido)} forte />
-                          <div>
+                          <div className="flex items-center gap-1.5">
+                            <span className="h-1.5 w-16 overflow-hidden rounded-full bg-superficie-2" aria-hidden>
+                              <span className="block h-full rounded-full bg-perigo" style={{ width: `${Math.min(100, (c.dias_atraso / 90) * 100)}%` }} />
+                            </span>
                             <Etiqueta tom="perigo">{c.dias_atraso} dias</Etiqueta>
                           </div>
                         </div>

@@ -48,7 +48,7 @@ function Abas<T extends string>({ valor, opcoes, aoMudar, rotulo }: { valor: T; 
           onClick={() => aoMudar(o.valor)}
           className={cn(
             'whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-            valor === o.valor ? 'bg-superficie text-texto shadow-sm' : 'text-texto-suave hover:text-texto',
+            valor === o.valor ? 'bg-marca text-sobre-marca shadow-[0_0_16px_-6px_rgb(var(--neon)/0.8)]' : 'text-texto-suave hover:text-texto',
           )}
         >
           {o.rotulo}

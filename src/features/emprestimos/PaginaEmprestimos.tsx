@@ -1,8 +1,7 @@
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { AlertTriangle, Plus, Search, TrendingUp, Wallet } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, Handshake, Plus, Search, TrendingUp, Wallet } from 'lucide-react';
 import { CabecalhoPagina, EsqueletoLista, EstadoErro, EstadoVazio, Etiqueta, Indicador, Valor, ValorAnimado } from '@/components/ui/Exibicao';
-import { Tabela, type Coluna } from '@/components/ui/Tabela';
 import { cn } from '@/lib/cn';
 import { formatarDataBR, hoje, paraDataISO } from '@/lib/datas';
 import { centavos } from '@/lib/dinheiro';
@@ -44,8 +43,84 @@ export function filtrarEmprestimos(lista: ResumoEmprestimo[], filtro: FiltroEmpr
   return resultado;
 }
 
+function CartaoEmprestimo({ e, hoje: dataHoje }: { e: ResumoEmprestimo; hoje: string }) {
+  const s = situacaoContrato(e, dataHoje);
+  const ativo = e.status === 'ATIVO';
+  const atrasado = ativo && e.parcelas_atrasadas > 0;
+  const progresso = e.quantidade_parcelas > 0 ? (e.parcelas_pagas / e.quantidade_parcelas) * 100 : 0;
+  const recebidoPct = e.valor_total > 0 ? Math.min(100, (e.total_recebido / e.valor_total) * 100) : 0;
+  return (
+    <li>
+      <Link
+        to={`/emprestimos/${e.id}`}
+        className={cn(
+          'vidro cartao-neon flex h-full flex-col gap-3 rounded-2xl border bg-superficie p-4 shadow-cartao',
+          atrasado ? 'border-perigo/35' : 'border-borda',
+          !ativo && e.status !== 'EM_ANALISE' && 'opacity-75',
+        )}
+      >
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              'flex size-11 shrink-0 flex-col items-center justify-center rounded-xl border text-[10px] font-bold leading-tight',
+              atrasado ? 'border-perigo/40 bg-perigo/10 text-perigo' : ativo ? 'border-marca/30 bg-marca/10 text-marca' : 'border-borda bg-superficie-2 text-texto-suave',
+            )}
+            aria-hidden
+          >
+            {e.tipo === 'ACORDO' ? <Handshake className="size-4" /> : 'nº'}
+            <span className="text-sm font-black">{e.numero}</span>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-bold">{e.cliente_nome}</p>
+            <p className="text-xs text-texto-suave">
+              {nomeContrato(e)} · {formatarDataBR(paraDataISO(e.data_emprestimo)!)}
+            </p>
+            <div className="mt-1.5">
+              <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>
+            </div>
+          </div>
+          <div className="text-right">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-texto-suave">{ativo ? 'Devido hoje' : 'Total'}</p>
+            <p className={cn('valor text-lg font-black', atrasado && 'text-perigo')}>
+              <Valor centavos={centavos(ativo ? e.total_devido : e.valor_total)} />
+            </p>
+          </div>
+        </div>
+        <dl className="grid grid-cols-3 gap-2 rounded-xl border border-borda bg-superficie-2 px-3 py-2 text-xs">
+          <div>
+            <dt className="text-texto-suave">Emprestado</dt>
+            <dd className="valor font-semibold">
+              <Valor centavos={centavos(e.valor_principal)} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-texto-suave">Recebido</dt>
+            <dd className="valor font-semibold text-marca">
+              <Valor centavos={centavos(e.total_recebido)} />
+            </dd>
+          </div>
+          <div>
+            <dt className="text-texto-suave">Próx. vencimento</dt>
+            <dd className="valor font-semibold">{e.proximo_vencimento && ativo ? formatarDataBR(paraDataISO(e.proximo_vencimento)!) : '—'}</dd>
+          </div>
+        </dl>
+        <div>
+          <div className="mb-1 flex justify-between text-xs text-texto-suave">
+            <span>
+              {e.parcelas_pagas} de {e.quantidade_parcelas} parcelas pagas
+            </span>
+            <span className="valor">{Math.round(recebidoPct)}% recebido</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-superficie-2" aria-hidden>
+            <div className={cn('h-full rounded-full', atrasado ? 'bg-perigo' : 'bg-marca')} style={{ width: `${Math.max(progresso, recebidoPct)}%` }} />
+          </div>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
 export function PaginaEmprestimos() {
-  const navegar = useNavigate();
   const consulta = useResumosEmprestimos();
   const [busca, setBusca] = useState('');
   const buscaAdiada = useDeferredValue(busca);
@@ -70,53 +145,6 @@ export function PaginaEmprestimos() {
     };
   }, [consulta.data]);
 
-  const colunas: Coluna<ResumoEmprestimo>[] = [
-    {
-      chave: 'cliente',
-      titulo: 'Contrato',
-      principal: true,
-      render: (e) => (
-        <div className="min-w-0">
-          <p className="truncate font-semibold">{e.cliente_nome}</p>
-          <p className="text-xs font-normal text-texto-suave">
-            {nomeContrato(e)} · {formatarDataBR(paraDataISO(e.data_emprestimo)!)}
-          </p>
-        </div>
-      ),
-    },
-    { chave: 'valor', titulo: 'Emprestado', alinhamento: 'direita', ocultarNoCelular: true, render: (e) => <Valor centavos={centavos(e.valor_principal)} /> },
-    {
-      chave: 'parcelas',
-      titulo: 'Parcelas',
-      alinhamento: 'centro',
-      ocultarNoCelular: true,
-      render: (e) => (
-        <span className="valor">
-          {e.parcelas_pagas}/{e.quantidade_parcelas}
-        </span>
-      ),
-    },
-    {
-      chave: 'vencimento',
-      titulo: 'Próx. vencimento',
-      render: (e) => (e.proximo_vencimento && e.status === 'ATIVO' ? formatarDataBR(paraDataISO(e.proximo_vencimento)!) : <span className="text-texto-suave">—</span>),
-    },
-    {
-      chave: 'devido',
-      titulo: 'Devido hoje',
-      alinhamento: 'direita',
-      render: (e) => (e.status === 'ATIVO' ? <Valor centavos={centavos(e.total_devido)} forte /> : <span className="text-texto-suave">—</span>),
-    },
-    {
-      chave: 'situacao',
-      titulo: 'Situação',
-      render: (e) => {
-        const s = situacaoContrato(e, dataHoje);
-        return <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>;
-      },
-    },
-  ];
-
   return (
     <>
       <CabecalhoPagina
@@ -124,7 +152,7 @@ export function PaginaEmprestimos() {
         acoes={
           <Link
             to="/emprestimos/novo"
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca shadow-sm hover:bg-marca-forte"
+            className="reflexo inline-flex h-10 items-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca shadow-[0_0_20px_-6px_rgb(var(--neon)/0.6)] hover:bg-marca-forte"
           >
             <Plus className="size-4" aria-hidden /> Novo empréstimo
           </Link>
@@ -179,10 +207,10 @@ export function PaginaEmprestimos() {
               onClick={() => setFiltro(f.valor)}
               className={cn(
                 'whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                filtro === f.valor ? 'bg-superficie text-texto shadow-sm' : 'text-texto-suave hover:text-texto',
+                filtro === f.valor ? 'bg-marca text-sobre-marca shadow-[0_0_16px_-6px_rgb(var(--neon)/0.8)]' : 'text-texto-suave hover:text-texto',
               )}
             >
-              {f.rotulo} <span className="text-texto-suave">({totais.contagem[f.valor] ?? 0})</span>
+              {f.rotulo} <span className="opacity-70">({totais.contagem[f.valor] ?? 0})</span>
             </button>
           ))}
         </div>
@@ -205,7 +233,11 @@ export function PaginaEmprestimos() {
       ) : lista.length === 0 ? (
         <EstadoVazio titulo="Nenhum contrato neste filtro" descricao="Confira a busca ou escolha outro filtro." />
       ) : (
-        <Tabela rotulo="Empréstimos" colunas={colunas} linhas={lista} chaveLinha={(e) => e.id} aoClicarLinha={(e) => navegar(`/emprestimos/${e.id}`)} />
+        <ul className="cascata grid gap-3 lg:grid-cols-2" aria-label="Empréstimos">
+          {lista.map((e) => (
+            <CartaoEmprestimo key={e.id} e={e} hoje={dataHoje} />
+          ))}
+        </ul>
       )}
     </>
   );

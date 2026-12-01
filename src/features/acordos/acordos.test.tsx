@@ -207,7 +207,7 @@ describe('lista de acordos', () => {
       .linhas('emprestimos_resumo')
       .push(resumo({ numero: 9, tipo: 'ACORDO', valor_total: 180000, entrada: 20000, quantidade_parcelas: 3, total_devido: 180000 }));
     renderizarApp(rotas, '/acordos');
-    const tabela = await screen.findByRole('table', { name: 'Acordos' });
+    const tabela = await screen.findByRole('list', { name: 'Acordos' });
     expect(within(tabela).getByText(/Acordo nº 9/)).toBeInTheDocument();
     expect(within(tabela).queryByText(/Contrato nº/)).not.toBeInTheDocument();
     expect(within(tabela).getAllByText('R$ 2.000,00').length).toBeGreaterThan(0);

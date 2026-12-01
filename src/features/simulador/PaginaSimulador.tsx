@@ -207,13 +207,35 @@ function Simulador({ cfg }: { cfg: Configuracoes | null }) {
         </div>
 
         <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
-          <Cartao className="flex flex-col gap-4">
-            <h2 className="font-bold">Resultado</h2>
+          <section className="vidro borda-viva relative flex flex-col gap-4 overflow-hidden rounded-2xl border border-marca/25 bg-gradient-to-br from-superficie via-superficie to-marca/10 p-5 shadow-cartao">
+            <div className="pointer-events-none absolute -right-16 -top-16 size-48 rounded-full bg-marca/15 blur-3xl" aria-hidden />
+            <h2 className="relative text-xs font-extrabold uppercase tracking-wider">Resultado</h2>
             {!simulacao ? (
-              <p className="text-sm text-texto-suave">Preencha valor, taxa e parcelas para ver a simulação.</p>
+              <p className="relative text-sm text-texto-suave">Preencha valor, taxa e parcelas para ver a simulação.</p>
             ) : (
               <>
-                <dl className="grid grid-cols-2 gap-y-2 text-sm">
+                <div className="relative">
+                  <p className="text-xs text-texto-suave">Você recebe de volta</p>
+                  <p className="texto-neon valor text-4xl font-black tracking-tight text-marca">
+                    <Valor centavos={simulacao.contrato.total} />
+                  </p>
+                  <p className="mt-1 text-xs text-texto-suave">
+                    Lucro de <strong className="text-texto">{formatarBRL(simulacao.contrato.juros)}</strong> sobre {formatarBRL(simulacao.contrato.principal)}
+                  </p>
+                  <div className="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-superficie-2" aria-hidden>
+                    <div className="h-full rounded-full bg-cyan-500" style={{ width: `${(simulacao.contrato.principal / Math.max(1, simulacao.contrato.total)) * 100}%` }} />
+                    <div className="h-full rounded-full bg-marca" style={{ width: `${(simulacao.contrato.juros / Math.max(1, simulacao.contrato.total)) * 100}%` }} />
+                  </div>
+                  <div className="mt-1 flex justify-between text-[11px] text-texto-suave">
+                    <span className="flex items-center gap-1">
+                      <span className="size-2 rounded-full bg-cyan-500" aria-hidden /> Seu dinheiro
+                    </span>
+                    <span className="flex items-center gap-1">
+                      Lucro <span className="size-2 rounded-full bg-marca" aria-hidden />
+                    </span>
+                  </div>
+                </div>
+                <dl className="relative grid grid-cols-2 gap-y-2 text-sm">
                   <dt className="text-texto-suave">Valor emprestado</dt>
                   <dd className="text-right">
                     <Valor centavos={simulacao.contrato.principal} />
@@ -222,13 +244,9 @@ function Simulador({ cfg }: { cfg: Configuracoes | null }) {
                   <dd className="text-right">
                     <Valor centavos={simulacao.contrato.juros} />
                   </dd>
-                  <dt className="font-semibold">Total a receber</dt>
-                  <dd className="text-right text-lg">
-                    <Valor centavos={simulacao.contrato.total} forte />
-                  </dd>
                 </dl>
-                <p className="rounded-xl bg-marca-suave px-3 py-2 text-center text-sm font-semibold text-marca-forte">{textoParcelas(simulacao.contrato)}</p>
-                <ol className="flex max-h-60 flex-col divide-y divide-borda overflow-y-auto text-sm" aria-label="Vencimentos">
+                <p className="relative rounded-xl border border-marca/30 bg-marca/10 px-3 py-2 text-center text-sm font-bold text-marca">{textoParcelas(simulacao.contrato)}</p>
+                <ol className="relative flex max-h-60 flex-col divide-y divide-borda overflow-y-auto text-sm" aria-label="Vencimentos">
                   {simulacao.contrato.parcelas.slice(0, 12).map((p, i) => (
                     <li key={p.numero} className="flex justify-between py-1.5">
                       <span>
@@ -243,7 +261,7 @@ function Simulador({ cfg }: { cfg: Configuracoes | null }) {
                 </ol>
               </>
             )}
-          </Cartao>
+          </section>
           {simulacao && (
             <div className="flex flex-col gap-2">
               <div className="grid grid-cols-2 gap-2">
@@ -262,7 +280,7 @@ function Simulador({ cfg }: { cfg: Configuracoes | null }) {
               {linkEmprestimo && (
                 <Link
                   to={linkEmprestimo}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca shadow-sm hover:bg-marca-forte"
+                  className="reflexo inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-marca px-4 text-sm font-semibold text-sobre-marca shadow-[0_0_20px_-6px_rgb(var(--neon)/0.6)] hover:bg-marca-forte"
                 >
                   <Send className="size-4" aria-hidden /> Criar empréstimo com estes valores
                 </Link>

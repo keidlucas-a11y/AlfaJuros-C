@@ -156,7 +156,7 @@ export function PaginaAuditoria() {
               onClick={() => setCategoria(f.valor)}
               className={cn(
                 'whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                categoria === f.valor ? 'bg-superficie text-texto shadow-sm' : 'text-texto-suave hover:text-texto',
+                categoria === f.valor ? 'bg-marca text-sobre-marca shadow-[0_0_16px_-6px_rgb(var(--neon)/0.8)]' : 'text-texto-suave hover:text-texto',
               )}
             >
               {f.rotulo}

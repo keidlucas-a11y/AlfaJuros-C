@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import JSZip from 'jszip';
 import { rotas } from '@/app/App';
 import { renderizarApp, sessaoFalsa, supabaseFalso } from '@/test/supabaseFalso';
-import { gerarZip, leiaMe, planilhas, TABELAS, type DadosBackup } from './backup';
+import { gerarZip, leiaMe, lerArquivoBackup, planilhas, TABELAS, type DadosBackup } from './backup';
 
 vi.mock('@/lib/supabase', () => import('@/test/supabaseFalso').then((m) => m.moduloSupabase));
 
@@ -62,5 +62,76 @@ describe('tela de backup', () => {
     expect(clique).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.getByText(/Último backup neste aparelho/)).toBeInTheDocument());
     clique.mockRestore();
+  });
+});
+
+const DONO = '11111111-1111-4111-8111-111111111111';
+
+/** Backup da conta logada (todas as linhas com owner_id do dono). */
+function dadosDoDono(dono = DONO): DadosBackup {
+  const d = dados();
+  for (const t of TABELAS) d[t] = d[t].map((l) => ({ ...l, owner_id: dono }));
+  return d;
+}
+
+describe('ler o arquivo para restaurar', () => {
+  it('recusa o que não é zip e zip que não é backup', async () => {
+    await expect(lerArquivoBackup(new Blob(['oi']))).rejects.toThrow(/não é um .zip válido/);
+    const z = new JSZip();
+    z.file('foto.jpg', 'x');
+    await expect(lerArquivoBackup(await z.generateAsync({ type: 'blob' }))).rejects.toThrow(/não é um backup do AlfaJuros/);
+  });
+
+  it('lê o backup gerado pelo próprio sistema', async () => {
+    const r = await lerArquivoBackup(await gerarZip(dadosDoDono(), new Date('2026-12-01T12:00:00Z')));
+    expect(r.geradoEm).toBe('2026-12-01T12:00:00.000Z');
+    expect(r.dados.clientes).toHaveLength(1);
+    expect(r.dados.lancamentos_caixa).toHaveLength(2);
+  });
+});
+
+describe('restaurar pela tela', () => {
+  beforeEach(() => {
+    supabaseFalso.reiniciar();
+    supabaseFalso.sessao = sessaoFalsa();
+    URL.createObjectURL = vi.fn(() => 'blob:teste');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('confere o arquivo, pede confirmação, baixa a cópia de segurança e restaura', async () => {
+    const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const rpc = vi.fn((_args: Record<string, unknown>) => ({ data: { restaurado: { clientes: 1, emprestimos: 1 } }, error: null }));
+    supabaseFalso.respostasRpc.restaurar_backup = rpc;
+    const zip = new File([await gerarZip(dadosDoDono(), new Date('2026-11-30T15:00:00Z'))], 'alfajuros-backup.zip', { type: 'application/zip' });
+
+    renderizarApp(rotas, '/backup');
+    await userEvent.upload(await screen.findByLabelText('Escolher arquivo de backup'), zip);
+
+    const conteudo = within(await screen.findByLabelText('Conteúdo do arquivo'));
+    expect(conteudo.getByText('Clientes').nextSibling).toHaveTextContent('1');
+    expect(conteudo.getByText('Saldo em caixa').nextSibling).toHaveTextContent('R$ 4.000,00');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Restaurar este backup' }));
+    const confirmar = screen.getByRole('button', { name: 'Restaurar agora' });
+    expect(confirmar).toBeDisabled();
+    await userEvent.type(screen.getByLabelText('Digite RESTAURAR para confirmar'), 'restaurar');
+    await userEvent.click(confirmar);
+
+    expect(await screen.findByText('Backup restaurado')).toBeInTheDocument();
+    expect(clique).toHaveBeenCalledTimes(1); // a cópia de segurança dos dados de agora
+    expect(rpc).toHaveBeenCalledTimes(1);
+    const args = rpc.mock.calls[0]![0] as { p_dados: Record<string, unknown[]> };
+    expect(args.p_dados.clientes).toHaveLength(1);
+    expect(args.p_dados).not.toHaveProperty('assinaturas');
+    expect(args.p_dados).not.toHaveProperty('auditoria');
+    clique.mockRestore();
+  });
+
+  it('backup de outra conta não pode ser restaurado', async () => {
+    const zip = new File([await gerarZip(dadosDoDono('99999999-9999-4999-8999-999999999999'), new Date())], 'outro.zip');
+    renderizarApp(rotas, '/backup');
+    await userEvent.upload(await screen.findByLabelText('Escolher arquivo de backup'), zip);
+    expect(await screen.findByText(/Este backup é de outra conta/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Restaurar este backup' })).not.toBeInTheDocument();
   });
 });

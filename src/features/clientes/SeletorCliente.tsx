@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { ChevronsUpDown, UserPlus, X } from 'lucide-react';
 import { CampoBase } from '@/components/ui/Campo';
 import { cn } from '@/lib/cn';
@@ -31,6 +31,8 @@ export function SeletorCliente({
   const [aberto, setAberto] = useState(false);
   const [ativo, setAtivo] = useState(0);
   const [cadastrando, setCadastrando] = useState(false);
+  // Ao fechar o cadastro, o modal devolve o foco ao campo; não reabrir a lista nessa hora.
+  const ignorarFoco = useRef(false);
 
   const selecionado = lista.data?.find((c) => c.id === valor) ?? null;
   const opcoes = useMemo(
@@ -60,6 +62,10 @@ export function SeletorCliente({
               placeholder={lista.isPending ? 'Carregando clientes…' : 'Digite nome, CPF ou telefone'}
               value={aberto ? texto : (selecionado?.nome ?? '')}
               onFocus={() => {
+                if (ignorarFoco.current) {
+                  ignorarFoco.current = false;
+                  return;
+                }
                 setAberto(true);
                 setAtivo(0);
               }}
@@ -101,7 +107,7 @@ export function SeletorCliente({
               <ul
                 id={idLista}
                 role="listbox"
-                className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-borda bg-superficie p-1 shadow-xl"
+                className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-borda bg-superficie-solida p-1 shadow-xl"
               >
                 {opcoes.map((c, i) => (
                   <li
@@ -138,7 +144,14 @@ export function SeletorCliente({
           </div>
         )}
       </CampoBase>
-      <FormularioCliente aberto={cadastrando} aoFechar={() => setCadastrando(false)} aoSalvar={(c) => aoMudar(c)} />
+      <FormularioCliente aberto={cadastrando} aoFechar={() => setCadastrando(false)} aoSalvar={(c) => {
+          ignorarFoco.current = true;
+          setTimeout(() => (ignorarFoco.current = false), 500);
+          setTexto('');
+          setAberto(false);
+          aoMudar(c);
+        }}
+      />
     </>
   );
 }

@@ -155,7 +155,7 @@ export function PaginaCaixa() {
                       onClick={() => setTipo(f.valor)}
                       className={cn(
                         'whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition-colors',
-                        tipo === f.valor ? 'bg-superficie text-texto shadow-sm' : 'text-texto-suave hover:text-texto',
+                        tipo === f.valor ? 'bg-marca text-sobre-marca shadow-[0_0_16px_-6px_rgb(var(--neon)/0.8)]' : 'text-texto-suave hover:text-texto',
                       )}
                     >
                       {f.rotulo}
@@ -171,9 +171,18 @@ export function PaginaCaixa() {
               {lista.length === 0 ? (
                 <EstadoVazio titulo="Nenhum lançamento neste mês" descricao="Use os botões Entrada e Saída para lançar aportes, despesas e retiradas." />
               ) : (
-                <ul className="flex flex-col divide-y divide-borda rounded-2xl border border-borda bg-superficie" aria-label="Lançamentos do mês">
+                <ul className="vidro flex flex-col divide-y divide-borda rounded-2xl border border-borda bg-superficie shadow-cartao" aria-label="Lançamentos do mês">
                   {lista.map((l) => (
-                    <li key={l.id} className={cn('flex items-center gap-3 px-4 py-3', l.excluido_em && 'opacity-50')}>
+                    <li key={l.id} className={cn('flex items-center gap-3 px-4 py-3 transition-colors hover:bg-superficie-2/60', l.excluido_em && 'opacity-50')}>
+                      <span
+                        className={cn(
+                          'flex size-9 shrink-0 items-center justify-center rounded-xl border',
+                          l.tipo === 'ENTRADA' ? 'border-marca/30 bg-marca/10 text-marca' : 'border-perigo/30 bg-perigo/10 text-perigo',
+                        )}
+                        aria-hidden
+                      >
+                        {l.tipo === 'ENTRADA' ? <ArrowDownCircle className="size-4" /> : <ArrowUpCircle className="size-4" />}
+                      </span>
                       <div className="min-w-0 flex-1">
                         <p className={cn('truncate text-sm font-medium', l.excluido_em && 'line-through')}>
                           {l.emprestimo_id ? (
@@ -219,7 +228,7 @@ export function PaginaCaixa() {
 
             <aside className="flex flex-col gap-4 lg:sticky lg:top-6">
               <Cartao className="flex flex-col gap-3">
-                <h2 className="font-bold">Resumo de {nomeDoMes(mes)}</h2>
+                <h2 className="font-black">Resumo de {nomeDoMes(mes)}</h2>
                 <dl className="text-sm">
                   <div className="flex justify-between py-1">
                     <dt className="text-texto-suave">Saldo no início do mês</dt>
@@ -229,14 +238,22 @@ export function PaginaCaixa() {
                     </dd>
                   </div>
                   {resumo.porCategoria.map((c) => (
-                    <div key={`${c.tipo}:${c.categoria}`} className="flex justify-between py-1">
-                      <dt className="text-texto-suave">
-                        {ROTULO_CATEGORIA[c.categoria] ?? c.categoria} <span className="text-xs">({c.quantidade})</span>
-                      </dt>
-                      <dd className={c.total >= 0 ? 'text-sucesso' : 'text-perigo'}>
-                        {c.total >= 0 ? '+ ' : '− '}
-                        <Valor centavos={centavos(Math.abs(c.total))} />
-                      </dd>
+                    <div key={`${c.tipo}:${c.categoria}`} className="flex flex-col gap-1 py-1.5">
+                      <div className="flex justify-between">
+                        <dt className="text-texto-suave">
+                          {ROTULO_CATEGORIA[c.categoria] ?? c.categoria} <span className="text-xs">({c.quantidade})</span>
+                        </dt>
+                        <dd className={cn('valor font-semibold', c.total >= 0 ? 'text-marca' : 'text-perigo')}>
+                          {c.total >= 0 ? '+ ' : '− '}
+                          <Valor centavos={centavos(Math.abs(c.total))} />
+                        </dd>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-superficie-2" aria-hidden>
+                        <div
+                          className={cn('h-full rounded-full', c.total >= 0 ? 'bg-marca' : 'bg-perigo')}
+                          style={{ width: `${Math.max(3, (Math.abs(c.total) / Math.max(1, ...resumo.porCategoria.map((x) => Math.abs(x.total)))) * 100)}%` }}
+                        />
+                      </div>
                     </div>
                   ))}
                   <div className="mt-1 flex justify-between border-t border-borda pt-2 font-bold">

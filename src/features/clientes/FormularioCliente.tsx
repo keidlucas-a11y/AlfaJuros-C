@@ -75,6 +75,14 @@ function CampoComMascara({
   );
 }
 
+/** O cliente tem algo preenchido além do cadastro rápido (nome, CPF, telefone, cidade, PIX, observações)? */
+function temDadosExtras(c: Cliente): boolean {
+  const textos = [c.rg, c.data_nascimento, c.profissao, c.estado_civil, c.genero, c.nome_mae, c.nome_pai, c.email, c.cep, c.logradouro, c.numero, c.bairro, c.uf, c.banco, c.agencia, c.conta, c.referencia_comercial];
+  const outroWhatsapp = !!c.whatsapp && c.whatsapp !== c.telefone;
+  const referencias = Array.isArray(c.referencias) && c.referencias.length > 0;
+  return textos.some(Boolean) || outroWhatsapp || referencias || !!c.renda_mensal || !!c.limite_credito || c.status !== 'ATIVO';
+}
+
 /** Cadastro e edição de cliente (modal). */
 export function FormularioCliente({
   aberto,
@@ -126,6 +134,8 @@ function Conteudo({
   const erros = formState.errors;
   // Ler isDirty durante a renderização faz o react-hook-form acompanhar esse estado.
   const alterado = formState.isDirty;
+  // Cadastro rápido: só o principal à mostra. Na edição, abre os extras se o cliente já tem algum preenchido.
+  const [maisAberto, setMaisAberto] = useState(() => (cliente ? temDadosExtras(cliente) : false));
 
   const consultarCEP = async (valor: string) => {
     if (somenteDigitos(valor).length !== 8) {
@@ -174,7 +184,7 @@ function Conteudo({
     } catch (erro) {
       avisos.erro(mensagemDeErro(erro));
     }
-  });
+  }, () => setMaisAberto(true));
 
   const ajudaCEP =
     cep.estado === 'buscando'
@@ -187,10 +197,31 @@ function Conteudo({
 
   return (
     <form onSubmit={enviar} noValidate className="flex flex-col gap-6">
-      <Secao titulo="Identificação">
+      <Secao titulo="Principal">
         <CampoTexto rotulo="Nome completo" obrigatorio autoComplete="off" autoFocus erro={erros.nome?.message} {...register('nome')} />
         <div className={grade}>
           <CampoComMascara control={control} nome="cpf" rotulo="CPF" mascara={mascaraCPF} inputMode="numeric" />
+          <CampoComMascara control={control} nome="telefone" rotulo="Telefone" mascara={mascaraTelefone} inputMode="tel" ajuda="Também usado no WhatsApp." />
+          <CampoTexto rotulo="Cidade" erro={erros.cidade?.message} {...register('cidade')} />
+          <CampoTexto rotulo="Chave PIX" erro={erros.chave_pix?.message} {...register('chave_pix')} />
+        </div>
+        <CampoArea rotulo="Observações" rows={2} erro={erros.observacoes?.message} {...register('observacoes')} />
+      </Secao>
+
+      <button
+        type="button"
+        onClick={() => setMaisAberto((v) => !v)}
+        aria-expanded={maisAberto}
+        className="flex items-center justify-between gap-2 rounded-xl border border-dashed border-borda px-4 py-3 text-sm font-bold text-texto-suave transition-colors hover:border-marca/50 hover:text-marca"
+      >
+        <span>{maisAberto ? 'Esconder informações extras' : 'Mais informações (opcional)'}</span>
+        <span className="text-xs font-medium">{maisAberto ? '▲' : 'RG, endereço, renda, limite, referências… ▼'}</span>
+      </button>
+
+      {maisAberto && (
+      <>
+      <Secao titulo="Dados pessoais">
+        <div className={grade}>
           <CampoTexto rotulo="RG" erro={erros.rg?.message} {...register('rg')} />
           <CampoTexto rotulo="Data de nascimento" type="date" erro={erros.data_nascimento?.message} {...register('data_nascimento')} />
           <CampoTexto rotulo="Profissão" erro={erros.profissao?.message} {...register('profissao')} />
@@ -203,8 +234,7 @@ function Conteudo({
 
       <Secao titulo="Contato">
         <div className={grade}>
-          <CampoComMascara control={control} nome="telefone" rotulo="Telefone" mascara={mascaraTelefone} inputMode="tel" />
-          <CampoComMascara control={control} nome="whatsapp" rotulo="WhatsApp" mascara={mascaraTelefone} inputMode="tel" ajuda="Se ficar vazio, usamos o telefone." />
+          <CampoComMascara control={control} nome="whatsapp" rotulo="WhatsApp (se for outro número)" mascara={mascaraTelefone} inputMode="tel" ajuda="Se ficar vazio, usamos o telefone." />
         </div>
         <CampoTexto rotulo="E-mail" type="email" inputMode="email" erro={erros.email?.message} {...register('email')} />
       </Secao>
@@ -219,8 +249,7 @@ function Conteudo({
           <CampoTexto rotulo="Complemento" erro={erros.complemento?.message} {...register('complemento')} />
           <CampoTexto rotulo="Bairro" erro={erros.bairro?.message} {...register('bairro')} />
         </div>
-        <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-          <CampoTexto rotulo="Cidade" erro={erros.cidade?.message} {...register('cidade')} />
+        <div className="grid gap-4 sm:grid-cols-[120px]">
           <CampoSelecao rotulo="UF" vazio="—" opcoes={UFS.map((u) => ({ valor: u, rotulo: u }))} {...register('uf')} />
         </div>
       </Secao>
@@ -257,7 +286,6 @@ function Conteudo({
             {...register('score', { valueAsNumber: true })}
           />
           <CampoSelecao rotulo="Risco" opcoes={Object.entries(RISCO_CLIENTE).map(([valor, rotulo]) => ({ valor, rotulo }))} {...register('risco')} />
-          <CampoTexto rotulo="Chave PIX" erro={erros.chave_pix?.message} {...register('chave_pix')} />
           <CampoTexto rotulo="Banco" erro={erros.banco?.message} {...register('banco')} />
           <CampoTexto rotulo="Agência" erro={erros.agencia?.message} {...register('agencia')} />
           <CampoTexto rotulo="Conta" erro={erros.conta?.message} {...register('conta')} />
@@ -305,8 +333,9 @@ function Conteudo({
           opcoes={Object.entries(STATUS_CLIENTE).map(([valor, rotulo]) => ({ valor, rotulo }))}
           {...register('status')}
         />
-        <CampoArea rotulo="Observações" rows={3} erro={erros.observacoes?.message} {...register('observacoes')} />
       </Secao>
+      </>
+      )}
 
       <div className="sticky bottom-0 -mx-5 -mb-4 flex flex-col-reverse gap-2 border-t border-borda bg-superficie px-5 py-4 sm:flex-row sm:justify-end">
         <Botao variante="secundario" onClick={fechar} disabled={formState.isSubmitting}>

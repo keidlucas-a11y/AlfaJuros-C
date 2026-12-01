@@ -24,6 +24,7 @@ import {
   type Pagamento,
 } from './api';
 import { ModalMotivo, ModalQuitarContrato } from './ModaisContrato';
+import { ModalContrato } from './ContratoImpresso';
 import { ModalPagamento } from './ModalPagamento';
 import { ModalRecibo, type DadosRecibo } from './Recibo';
 import { FORMAS_PAGAMENTO, nomeContrato, ROTULO_FORMA, STATUS_EMPRESTIMO, type FormaPagamento, type ParcelaSituacao, type ResumoEmprestimo } from './rotulos';
@@ -101,6 +102,7 @@ function DetalheContrato({ resumo, contrato }: { resumo: ResumoEmprestimo; contr
   const [dialogo, setDialogo] = useState<Dialogo>(null);
   const [recibo, setRecibo] = useState<DadosRecibo | null>(null);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [contratoAberto, setContratoAberto] = useState(false);
   const [formaAprovacao, setFormaAprovacao] = useState<FormaPagamento>('PIX');
 
   const cliente = useQuery({
@@ -187,6 +189,11 @@ function DetalheContrato({ resumo, contrato }: { resumo: ResumoEmprestimo; contr
                 Rejeitar
               </Botao>
             </>
+          )}
+          {!['EM_ANALISE', 'REJEITADO'].includes(contrato.status) && parcelas.data && (
+            <Botao variante="secundario" icone={<FileText className="size-4" />} onClick={() => setContratoAberto(true)}>
+              Contrato
+            </Botao>
           )}
           <div className="relative">
             <Botao variante="secundario" aria-label="Mais ações" aria-expanded={menuAberto} onClick={() => setMenuAberto((v) => !v)} icone={<MoreHorizontal className="size-4" />} />
@@ -418,6 +425,9 @@ function DetalheContrato({ resumo, contrato }: { resumo: ResumoEmprestimo; contr
         </Cartao>
       </div>
 
+      {parcelas.data && (
+        <ModalContrato aberto={contratoAberto} aoFechar={() => setContratoAberto(false)} contrato={contrato} resumo={resumo} parcelas={parcelas.data} />
+      )}
       <ModalPagamento
         aberto={dialogo?.tipo === 'pagar'}
         aoFechar={() => setDialogo(null)}

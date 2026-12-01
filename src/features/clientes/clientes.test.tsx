@@ -121,6 +121,10 @@ describe('telas de clientes', () => {
     renderizarApp(rotas, '/clientes');
     await userEvent.click(await screen.findByRole('button', { name: 'Novo cliente' }));
     const no = within(await screen.findByRole('dialog', { name: 'Novo cliente' }));
+    // Cadastro rápido: endereço fica em "Mais informações".
+    expect(no.queryByLabelText('CEP')).not.toBeInTheDocument();
+    expect(no.getByLabelText('Chave PIX')).toBeInTheDocument();
+    await userEvent.click(no.getByRole('button', { name: /Mais informações/ }));
     await userEvent.type(no.getByLabelText('CEP'), '01001000');
     await waitFor(() => expect(no.getByLabelText('Rua')).toHaveValue('Praça da Sé'));
     expect(no.getByLabelText('Cidade')).toHaveValue('São Paulo');

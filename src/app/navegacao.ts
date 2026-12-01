@@ -1,5 +1,5 @@
 import {
-  Banknote, BarChart3, Calculator, Cog, DatabaseBackup, FileClock, Handshake, LayoutDashboard, Megaphone, Package,
+  Banknote, BarChart3, Calculator, CalendarDays, Cog, DatabaseBackup, FileClock, Handshake, LayoutDashboard, Megaphone, Package,
   UserCircle, Users, Wallet, CreditCard, type LucideIcon,
 } from 'lucide-react';
 
@@ -30,6 +30,7 @@ export const NAVEGACAO: GrupoNavegacao[] = [
       { caminho: '/emprestimos', rotulo: 'Empréstimos', icone: Banknote, etapa: 5, atalhoCelular: true },
       { caminho: '/acordos', rotulo: 'Acordos', icone: Handshake, etapa: 5 },
       { caminho: '/cobrancas', rotulo: 'Cobranças', icone: Megaphone, etapa: 6, atalhoCelular: true },
+      { caminho: '/calendario', rotulo: 'Calendário', icone: CalendarDays, etapa: 6 },
       { caminho: '/caixa', rotulo: 'Caixa', icone: Wallet, etapa: 6 },
       { caminho: '/brique', rotulo: 'Brique', icone: Package, etapa: 6 },
     ],

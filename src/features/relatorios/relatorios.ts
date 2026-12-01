@@ -41,6 +41,32 @@ export function periodoDoAtalho(a: Exclude<AtalhoPeriodo, 'PERSONALIZADO'>, hoje
   }
 }
 
+/**
+ * Período de comparação: o mesmo trecho no mês/ano anterior (ex.: 1 a 15 deste mês →
+ * 1 a 15 do mês passado); para datas escolhidas, os mesmos dias logo antes.
+ */
+export function periodoAnterior(p: Periodo, atalho: AtalhoPeriodo): Periodo {
+  switch (atalho) {
+    case 'ESTE_MES':
+    case 'MES_PASSADO':
+      return { de: adicionarMeses(p.de, -1), ate: atalho === 'MES_PASSADO' ? adicionarDias(p.de, -1) : adicionarMeses(p.ate, -1) };
+    case 'ULTIMOS_3':
+      return { de: adicionarMeses(p.de, -3), ate: adicionarMeses(p.ate, -3) };
+    case 'ESTE_ANO':
+      return { de: adicionarMeses(p.de, -12), ate: adicionarMeses(p.ate, -12) };
+    case 'PERSONALIZADO': {
+      const dias = diferencaEmDias(p.de, p.ate) + 1;
+      return { de: adicionarDias(p.de, -dias), ate: adicionarDias(p.de, -1) };
+    }
+  }
+}
+
+/** Variação % (null quando não há base para comparar). */
+export function variacao(atual: number, anterior: number): number | null {
+  if (anterior === 0) return null;
+  return ((atual - anterior) / Math.abs(anterior)) * 100;
+}
+
 const dentro = (data: string | null | undefined, p: Periodo) => !!data && data.slice(0, 10) >= p.de && data.slice(0, 10) <= p.ate;
 
 const lucroPagamento = (p: Pagamento) => p.juros_contrato_pago + p.juros_rolagem_pago + p.multa_paga + p.juros_atraso_pago;

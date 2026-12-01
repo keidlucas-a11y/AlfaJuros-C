@@ -14,3 +14,4 @@ backups/
 
 # Servidor MCP empacotado (gerado por npm run mcp:build)
 dist-mcp
+tsconfig.tsbuildinfo

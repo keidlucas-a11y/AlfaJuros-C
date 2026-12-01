@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
@@ -20,6 +21,8 @@ const LARGURAS = { sm: 'sm:max-w-sm', md: 'sm:max-w-lg', lg: 'sm:max-w-2xl', xl:
  * Modal acessível baseado no <dialog> nativo: prende o foco, fecha com Esc,
  * devolve o foco ao elemento que o abriu. No celular vira uma "folha" inferior.
  * O conteúdo só é montado quando aberto (sem hooks condicionais).
+ * Vai direto para o <body> (portal) e não deixa o "submit" vazar: assim um formulário
+ * dentro do modal (ex.: novo cliente) funciona mesmo aberto de dentro de outro formulário.
  */
 export function Modal({ aberto, aoFechar, titulo, descricao, children, rodape, largura = 'md', bloqueado }: ModalProps) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -38,11 +41,14 @@ export function Modal({ aberto, aoFechar, titulo, descricao, children, rodape, l
     }
   }, [aberto]);
 
-  return (
+  return createPortal(
     <dialog
       ref={ref}
       aria-labelledby={idTitulo}
       aria-describedby={descricao ? idDescricao : undefined}
+      // No React o evento sobe pela árvore de componentes mesmo com portal: barra aqui
+      // para o formulário de fora (ex.: Novo empréstimo) não ser enviado junto.
+      onSubmit={(e) => e.stopPropagation()}
       onCancel={(e) => {
         e.preventDefault();
         if (!bloqueado) aoFechar();
@@ -87,6 +93,7 @@ export function Modal({ aberto, aoFechar, titulo, descricao, children, rodape, l
           )}
         </div>
       )}
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

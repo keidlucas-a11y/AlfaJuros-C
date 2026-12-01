@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { CalendarClock, CircleDollarSign, Coins } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CampoArea, CampoMoeda, CampoSelecao, CampoTexto } from '@/components/ui/Campo';
@@ -34,6 +34,55 @@ function Linha({ rotulo, valor, destaque, negativo }: { rotulo: string; valor: C
   );
 }
 
+/** "Como chegamos neste valor": saldo, multa (dias × regra) e juros de atraso mês a mês. */
+function MemoriaDeCalculo({ saldo, encargos: e, regra }: { saldo: Centavos; encargos: ResultadoPagamento['encargos']; regra: ReturnType<typeof regraDoContrato> }) {
+  const multaDia = e.dias > 0 ? centavos(Math.round(e.multaBruta / e.dias)) : centavos(0);
+  const abatido = centavos(e.multaBruta + e.jurosBrutos - e.multa - e.juros);
+  const passo = (n: number, rotulo: ReactNode, valor: Centavos, detalhe?: ReactNode) => (
+    <li className="grid grid-cols-[auto_1fr_auto] items-baseline gap-x-2.5">
+      <span className="flex size-5 items-center justify-center rounded-full bg-superficie text-[10px] font-black text-texto-suave">{n}</span>
+      <span>
+        {rotulo}
+        {detalhe && <span className="block text-texto-suave">{detalhe}</span>}
+      </span>
+      <span className="valor font-semibold">
+        {valor < 0 && '− '}
+        <Valor centavos={centavos(Math.abs(valor))} />
+      </span>
+    </li>
+  );
+  return (
+    <details className="rounded-xl border border-borda bg-superficie-2 px-3 py-2 text-xs">
+      <summary className="cursor-pointer select-none font-bold text-marca">Ver memória de cálculo</summary>
+      <ol className="mt-2 flex flex-col gap-2">
+        {passo(1, 'Saldo da parcela', saldo)}
+        {passo(
+          2,
+          'Multa',
+          e.multaBruta,
+          <>
+            {e.dias} {e.dias === 1 ? 'dia' : 'dias'} × {formatarBRL(multaDia)}
+            {regra.multaTipo === 'PERCENTUAL' && ` (${formatarPercentual(regra.multaPercentual)} do saldo)`}
+          </>,
+        )}
+        {passo(
+          3,
+          'Juros de atraso',
+          e.jurosBrutos,
+          e.meses > 0
+            ? `${e.meses} ${e.meses === 1 ? 'período' : 'períodos'} de 30 dias × ${formatarPercentual(regra.jurosAtrasoPercentual)} sobre saldo + multa (acumulando)`
+            : 'Ainda não completou 30 dias de atraso',
+        )}
+        {abatido > 0 && passo(4, 'Encargos já pagos antes', centavos(-abatido))}
+      </ol>
+      <p className="mt-2 flex justify-between border-t border-borda pt-2 font-bold">
+        <span>Total atualizado</span>
+        <Valor centavos={centavos(saldo + e.multa + e.juros)} />
+      </p>
+    </details>
+  );
+}
+
 export function ModalPagamento({
   aberto,
   aoFechar,
@@ -41,6 +90,7 @@ export function ModalPagamento({
   parcela,
   ultimoPagamento,
   aoConcluir,
+  isentarMultaInicial = false,
 }: {
   aberto: boolean;
   aoFechar: () => void;
@@ -49,6 +99,8 @@ export function ModalPagamento({
   /** Data do último pagamento válido desta parcela (o novo não pode ser antes). */
   ultimoPagamento: string | null;
   aoConcluir: (r: ResultadoPagamentoBanco) => void;
+  /** Abre já com a multa isenta (botão "Isentar multa" do painel). */
+  isentarMultaInicial?: boolean;
 }) {
   const [ocupado, setOcupado] = useState(false);
   return (
@@ -61,7 +113,15 @@ export function ModalPagamento({
       largura="lg"
     >
       {parcela && (
-        <Conteudo contrato={contrato} parcela={parcela} ultimoPagamento={ultimoPagamento} aoFechar={aoFechar} aoConcluir={aoConcluir} setOcupado={setOcupado} />
+        <Conteudo
+          contrato={contrato}
+          parcela={parcela}
+          ultimoPagamento={ultimoPagamento}
+          aoFechar={aoFechar}
+          aoConcluir={aoConcluir}
+          setOcupado={setOcupado}
+          isentarMultaInicial={isentarMultaInicial}
+        />
       )}
     </Modal>
   );
@@ -74,6 +134,7 @@ function Conteudo({
   aoFechar,
   aoConcluir,
   setOcupado,
+  isentarMultaInicial,
 }: {
   contrato: Emprestimo;
   parcela: ParcelaSituacao;
@@ -81,6 +142,7 @@ function Conteudo({
   aoFechar: () => void;
   aoConcluir: (r: ResultadoPagamentoBanco) => void;
   setOcupado: (v: boolean) => void;
+  isentarMultaInicial: boolean;
 }) {
   const avisos = useAvisos();
   const registrar = useRegistrarPagamento();
@@ -88,7 +150,7 @@ function Conteudo({
   const [modo, setModo] = useState<ModoPagamento>('TOTAL');
   const [data, setData] = useState<string>(hoje());
   const [forma, setForma] = useState<FormaPagamento>('PIX');
-  const [isentarMulta, setIsentarMulta] = useState(false);
+  const [isentarMulta, setIsentarMulta] = useState(isentarMultaInicial);
   const [isentarJuros, setIsentarJuros] = useState(false);
   const [valorParcial, setValorParcial] = useState<Centavos | null>(null);
   const [observacao, setObservacao] = useState('');
@@ -240,6 +302,7 @@ function Conteudo({
             Multa: {regra.multaTipo === 'VALOR' ? `${formatarBRL(regra.multaValor)} por dia` : `${formatarPercentual(regra.multaPercentual)} do saldo por dia`}.
             Juros de atraso: {formatarPercentual(regra.jurosAtrasoPercentual)} a cada 30 dias sobre o total acumulado.
           </p>
+          {r && <MemoriaDeCalculo saldo={base.saldo} encargos={r.encargos} regra={regra} />}
         </div>
       )}
 

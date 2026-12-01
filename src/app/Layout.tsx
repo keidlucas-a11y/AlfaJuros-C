@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { CreditCard, LogOut, Menu, Moon, Sun, UserCircle, X } from 'lucide-react';
+import { Banknote, CalendarDays, CreditCard, HandCoins, Handshake, LogOut, Menu, Moon, Plus, ShoppingBag, Sun, UserCircle, UserPlus, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { aplicarTema, assinarTema, temaAtual } from '@/lib/preferencias';
 import { useConfirmar } from '@/components/ui/Feedback';
@@ -161,12 +161,37 @@ function RodapeMenu() {
   );
 }
 
+const ACOES_CRIAR = [
+  { para: '/emprestimos/novo', rotulo: 'Novo empréstimo', icone: Banknote, cor: 'border-marca/30 bg-marca/10 text-marca' },
+  { para: '/clientes?novo=1', rotulo: 'Novo cliente', icone: UserPlus, cor: 'border-violet-500/25 bg-violet-500/10 text-violet-500' },
+  { para: '/cobrancas', rotulo: 'Receber / cobrar', icone: HandCoins, cor: 'border-cyan-500/25 bg-cyan-500/10 text-cyan-500' },
+  { para: '/acordos/novo', rotulo: 'Novo acordo', icone: Handshake, cor: 'border-amber-500/25 bg-amber-500/10 text-amber-500' },
+  { para: '/brique', rotulo: 'Vender no brique', icone: ShoppingBag, cor: 'border-rose-500/25 bg-rose-500/10 text-rose-500' },
+  { para: '/calendario', rotulo: 'Calendário', icone: CalendarDays, cor: 'border-blue-500/25 bg-blue-500/10 text-blue-500' },
+];
+
+function ItemAtalho({ item }: { item: (typeof TODOS_ITENS)[number] }) {
+  return (
+    <li>
+      <NavLink
+        to={item.caminho}
+        end={item.caminho === '/'}
+        className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold transition-colors', isActive ? 'texto-neon text-marca' : 'text-texto-suave')}
+      >
+        <item.icone className="size-5" aria-hidden />
+        {item.rotulo}
+      </NavLink>
+    </li>
+  );
+}
+
 /**
  * Estrutura da aplicação no estilo da versão antiga: barra superior escura com ☰, logo,
  * selo do plano e perfil; o menu completo abre pela esquerda. No celular, atalhos embaixo.
  */
 export function Layout() {
   const [menuAberto, setMenuAberto] = useState(false);
+  const [criarAberto, setCriarAberto] = useState(false);
   const local = useLocation();
   const atalhos = TODOS_ITENS.filter((i) => i.atalhoCelular);
 
@@ -223,29 +248,55 @@ export function Layout() {
         </div>
       </main>
 
-      {/* Atalhos no celular */}
+      {/* Atalhos no celular, com o botão "+" de criar no meio */}
       <nav aria-label="Atalhos" className="vidro nao-imprimir fixed inset-x-0 bottom-0 z-30 border-t border-borda bg-cabecalho pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <ul className="grid grid-cols-5">
-          {atalhos.map((item) => (
-            <li key={item.caminho}>
-              <NavLink
-                to={item.caminho}
-                end={item.caminho === '/'}
-                className={({ isActive }) => cn('flex flex-col items-center gap-0.5 py-2 text-[11px] font-bold transition-colors', isActive ? 'texto-neon text-marca' : 'text-texto-suave')}
-              >
-                <item.icone className="size-5" aria-hidden />
-                {item.rotulo}
-              </NavLink>
-            </li>
+        <ul className="grid grid-cols-5 items-end">
+          {atalhos.slice(0, 2).map((item) => (
+            <ItemAtalho key={item.caminho} item={item} />
           ))}
-          <li>
-            <button type="button" onClick={() => setMenuAberto(true)} className="flex w-full flex-col items-center gap-0.5 py-2 text-[11px] font-bold text-texto-suave">
-              <Menu className="size-5" aria-hidden />
-              Mais
+          <li className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setCriarAberto(true)}
+              aria-label="Criar"
+              aria-expanded={criarAberto}
+              className="brilho-neon -mt-6 mb-1 flex size-14 items-center justify-center rounded-2xl border-4 border-fundo bg-marca text-sobre-marca shadow-[0_0_24px_-4px_rgb(var(--neon)/0.8)] transition-transform active:scale-95"
+            >
+              <Plus className="size-7" strokeWidth={2.6} aria-hidden />
             </button>
           </li>
+          {atalhos.slice(2, 4).map((item) => (
+            <ItemAtalho key={item.caminho} item={item} />
+          ))}
         </ul>
       </nav>
+
+      {/* Folha "Criar" (botão + do celular) */}
+      {criarAberto && (
+        <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Criar">
+          <button type="button" className="aparecer absolute inset-0 bg-black/60 backdrop-blur-sm" aria-label="Fechar" onClick={() => setCriarAberto(false)} />
+          <div className="surgir absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-marca/30 bg-superficie-solida p-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] shadow-[0_-10px_60px_-10px_rgb(var(--neon)/0.35)]">
+            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-borda" aria-hidden />
+            <p className="mb-3 px-1 text-xs font-extrabold uppercase tracking-wider text-texto-suave">O que você quer fazer?</p>
+            <ul className="grid grid-cols-3 gap-2">
+              {ACOES_CRIAR.map((a) => (
+                <li key={a.para}>
+                  <Link
+                    to={a.para}
+                    onClick={() => setCriarAberto(false)}
+                    className="flex h-full flex-col items-center gap-2 rounded-2xl border border-borda bg-superficie-2 p-3 text-center text-xs font-bold transition-colors hover:border-marca/50 active:scale-[0.98]"
+                  >
+                    <span className={cn('flex size-10 items-center justify-center rounded-xl border [&>svg]:size-5', a.cor)}>
+                      <a.icone aria-hidden />
+                    </span>
+                    {a.rotulo}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       {/* Menu completo (abre pela esquerda, em qualquer tela) */}
       {menuAberto && (

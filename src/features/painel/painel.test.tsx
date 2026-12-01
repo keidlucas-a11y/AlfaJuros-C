@@ -23,7 +23,10 @@ function contrato(id: string, extra: Partial<ResumoEmprestimo> = {}): ResumoEmpr
 }
 
 function parcela(id: string, emprestimoId: string, vencimento: string, total: number, status = 'EM_ABERTO') {
-  return { id, emprestimo_id: emprestimoId, numero: 1, vencimento, status, total_devido: total, saldo: total } as unknown as ParcelaSituacao;
+  return {
+    id, emprestimo_id: emprestimoId, numero: 1, vencimento, status, total_devido: total, saldo: total,
+    valor_juros: 0, pago_juros: 0, multa: 0, juros_atraso: 0, dias_atraso: 0,
+  } as unknown as ParcelaSituacao;
 }
 
 function pagamento(data: string, principal: number, juros: number, extra: Partial<Pagamento> = {}): Pagamento {
@@ -78,12 +81,14 @@ describe('cálculo único dos indicadores', () => {
 
   it('mês: lucro = juros + multas recebidos (sem estornos); dinheiro novo exclui acordo e proposta', () => {
     expect(ind.mes).toEqual({ recebido: 140000, lucro: 40000, emprestado: 50000, novosContratos: 1 });
+    // Acumulado: desde o início, inclusive fora dos 12 meses; estorno não conta.
+    expect(ind.acumulado).toEqual({ lucro: 75000, recebido: 275000 });
   });
 
   it('série dos últimos 6 meses, do mais antigo ao atual', () => {
     expect(ind.serie.map((m) => m.mes)).toEqual(['2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']);
-    expect(ind.serie.find((m) => m.mes === '2026-08')).toEqual({ mes: '2026-08', principal: 50000, lucro: 17500 });
-    expect(ind.serie.at(-1)).toEqual({ mes: '2026-11', principal: 100000, lucro: 40000 });
+    expect(ind.serie.find((m) => m.mes === '2026-08')).toEqual({ mes: '2026-08', principal: 50000, lucro: 17500, recebido: 67500 });
+    expect(ind.serie.at(-1)).toEqual({ mes: '2026-11', principal: 100000, lucro: 40000, recebido: 140000 });
   });
 
   it('maiores atrasos ordenados pelo valor devido', () => {
@@ -121,13 +126,30 @@ describe('tela do painel', () => {
     expect(await screen.findByLabelText('Saldo em caixa')).toHaveTextContent('R$ 3.000,00');
     expect(screen.getByLabelText('Em atraso')).toHaveTextContent('R$ 1.590,00');
     expect(screen.getByLabelText('Lucro este mês')).toHaveTextContent('R$ 350,00');
+    expect(screen.getByLabelText('Lucro acumulado total')).toHaveTextContent('R$ 350,00');
+    await userEvent.click(within(screen.getByRole('group', { name: 'Lucro por mês' })).getByRole('button', { name: /Todos os meses/ }));
+    expect(screen.getByLabelText('Lucro de todos os meses')).toHaveTextContent('R$ 350,00');
     expect(within(screen.getByRole('list', { name: 'Vencem hoje' })).getByText('Bruno')).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: 'Maiores atrasos' })).getByText('Ana')).toBeInTheDocument();
 
+    // Cobranças a receber: período padrão de 7 dias, com cobrar e pagamento em cada parcela.
+    const cobrancas = within(screen.getByRole('list', { name: 'Cobranças · 7 dias' }));
+    expect(cobrancas.getByText('Bruno')).toBeInTheDocument();
+    expect(cobrancas.getByRole('button', { name: 'Pagamento' })).toBeInTheDocument();
+    expect(cobrancas.queryByRole('button', { name: 'Isentar multa' })).not.toBeInTheDocument();
+
     expect(screen.getByRole('img', { name: /Gráfico do recebido/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Ver tabela' }));
-    const tabela = within(screen.getByRole('table', { name: 'Recebido por mês' }));
-    expect(tabela.getAllByRole('row')).toHaveLength(7);
-    expect(tabela.getAllByRole('row').at(-1)).toHaveTextContent('R$ 350,00R$ 1.000,00R$ 1.350,00');
+    await userEvent.click(screen.getByRole('button', { name: 'Tabela' }));
+    const tabela = within(screen.getByRole('table', { name: 'Recebimentos por período' }));
+    // Mensal: 6 meses + 3 de previsão, cabeçalho e total.
+    expect(tabela.getAllByRole('row')).toHaveLength(11);
+    const atual = tabela.getByText('atual').closest('tr')!;
+    expect(atual).toHaveTextContent('R$ 1.350,00● R$ 350,00 · ● R$ 1.000,00');
+
+    // Semanal e diário.
+    await userEvent.click(screen.getByRole('button', { name: 'Semanal' }));
+    expect(within(screen.getByRole('table', { name: 'Recebimentos por período' })).getAllByRole('row')).toHaveLength(8 + 4 + 2);
+    await userEvent.click(screen.getByRole('button', { name: 'Diário' }));
+    expect(within(screen.getByRole('table', { name: 'Recebimentos por período' })).getAllByRole('row')).toHaveLength(14 + 7 + 2);
   });
 });
