@@ -36,6 +36,7 @@ export const VARIAVEIS = [
   { tag: '{NUMERO_CONTRATO}', rotulo: 'Nº do contrato' },
   { tag: '{NUMERO_PARCELA}', rotulo: 'Nº da parcela' },
   { tag: '{CHAVE_PIX}', rotulo: 'Chave PIX' },
+  { tag: '{PIX_COPIA_E_COLA}', rotulo: 'PIX copia e cola (valor exato)' },
   { tag: '{NOME_EMPRESA}', rotulo: 'Sua empresa' },
 ] as const;
 
@@ -55,14 +56,14 @@ export const MODELOS_PADRAO: Modelo[] = [
     categoria: 'ANTES_VENCIMENTO',
     padrao: true,
     mensagem:
-      'Olá, {NOME_CLIENTE}! Passando para lembrar que a parcela {NUMERO_PARCELA} de {VALOR_PARCELA} vence em {DATA_VENCIMENTO}.\n\nChave PIX: {CHAVE_PIX}\n\n{NOME_EMPRESA}',
+      'Olá, {NOME_CLIENTE}! Passando para lembrar que a parcela {NUMERO_PARCELA} de {VALOR_PARCELA} vence em {DATA_VENCIMENTO}.\n\nChave PIX: {CHAVE_PIX}\nPIX copia e cola: {PIX_COPIA_E_COLA}\n\n{NOME_EMPRESA}',
   },
   {
     id: 'padrao-hoje',
     nome: 'Vence hoje',
     categoria: 'NO_VENCIMENTO',
     padrao: true,
-    mensagem: 'Olá, {NOME_CLIENTE}! Sua parcela {NUMERO_PARCELA} de {VALOR_PARCELA} vence *hoje*.\n\nChave PIX: {CHAVE_PIX}\n\nQualquer dúvida, estou à disposição. {NOME_EMPRESA}',
+    mensagem: 'Olá, {NOME_CLIENTE}! Sua parcela {NUMERO_PARCELA} de {VALOR_PARCELA} vence *hoje*.\n\nChave PIX: {CHAVE_PIX}\nPIX copia e cola: {PIX_COPIA_E_COLA}\n\nQualquer dúvida, estou à disposição. {NOME_EMPRESA}',
   },
   {
     id: 'padrao-atraso',
@@ -70,7 +71,7 @@ export const MODELOS_PADRAO: Modelo[] = [
     categoria: 'APOS_VENCIMENTO',
     padrao: true,
     mensagem:
-      'Olá, {NOME_CLIENTE}. A parcela {NUMERO_PARCELA} venceu em {DATA_VENCIMENTO} e está com {DIAS_ATRASO} dias de atraso.\n\nValor atualizado hoje: *{VALOR_TOTAL_ATUALIZADO}* (multa {VALOR_MULTA} + juros {VALOR_JUROS}).\n\nChave PIX: {CHAVE_PIX}\n\nPode me passar uma previsão de pagamento? {NOME_EMPRESA}',
+      'Olá, {NOME_CLIENTE}. A parcela {NUMERO_PARCELA} venceu em {DATA_VENCIMENTO} e está com {DIAS_ATRASO} dias de atraso.\n\nValor atualizado hoje: *{VALOR_TOTAL_ATUALIZADO}* (multa {VALOR_MULTA} + juros {VALOR_JUROS}).\n\nChave PIX: {CHAVE_PIX}\nPIX copia e cola: {PIX_COPIA_E_COLA}\n\nPode me passar uma previsão de pagamento? {NOME_EMPRESA}',
   },
   {
     id: 'padrao-atraso-longo',
@@ -93,6 +94,8 @@ export interface DadosMensagem {
   multa: number;
   juros: number;
   chavePix: string;
+  /** BR Code já gerado com o valor devido (vazio se o PIX não estiver configurado). */
+  pixCopiaECola: string;
   empresa: string;
 }
 
@@ -109,6 +112,7 @@ export function preencherMensagem(texto: string, d: DadosMensagem): string {
     '{NUMERO_CONTRATO}': String(d.numeroContrato),
     '{NUMERO_PARCELA}': d.numeroParcela,
     '{CHAVE_PIX}': d.chavePix.trim(),
+    '{PIX_COPIA_E_COLA}': d.pixCopiaECola.trim(),
     '{NOME_EMPRESA}': d.empresa.trim(),
   };
   return texto

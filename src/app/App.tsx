@@ -12,6 +12,7 @@ import { PaginaCobrancas } from '@/features/cobrancas/PaginaCobrancas';
 import { PaginaCaixa } from '@/features/caixa/PaginaCaixa';
 import { PaginaBrique } from '@/features/brique/PaginaBrique';
 import { PaginaPainel } from '@/features/painel/PaginaPainel';
+import { PaginaConfiguracoes } from '@/features/configuracoes/PaginaConfiguracoes';
 import { GuardaAssinatura, PaginaAssinatura } from '@/features/assinatura/paginas';
 import { PaginaCliente } from '@/features/clientes/PaginaCliente';
 import { PaginaClientes } from '@/features/clientes/PaginaClientes';
@@ -57,6 +58,7 @@ const TELAS_PRONTAS: Record<string, ReactNode> = {
   '/cobrancas': <PaginaCobrancas />,
   '/caixa': <PaginaCaixa />,
   '/brique': <PaginaBrique />,
+  '/configuracoes': <PaginaConfiguracoes />,
 };
 
 const telasDoSistema: RouteObject[] = [

@@ -31,7 +31,7 @@ function parcela(id: string, emprestimoId: string, numero: number, vencimento: s
 
 const DADOS: DadosMensagem = {
   nomeCliente: 'Maria Souza', numeroContrato: 7, numeroParcela: '1/2', vencimento: dataISO('2026-11-20'), valorParcela: 67500,
-  totalDevido: 82000, diasAtraso: 10, multa: 10000, juros: 4500, chavePix: 'pix@alfa.com', empresa: 'Alfa Empréstimos',
+  totalDevido: 82000, diasAtraso: 10, multa: 10000, juros: 4500, chavePix: 'pix@alfa.com', pixCopiaECola: '000201PIXTESTE', empresa: 'Alfa Empréstimos',
 };
 
 describe('mensagens', () => {
@@ -45,7 +45,7 @@ describe('mensagens', () => {
   });
 
   it('sem chave PIX: a linha da chave some, o resto fica', () => {
-    const t = preencherMensagem(MODELOS_PADRAO.find((m) => m.categoria === 'NO_VENCIMENTO')!.mensagem, { ...DADOS, chavePix: '', empresa: '' });
+    const t = preencherMensagem(MODELOS_PADRAO.find((m) => m.categoria === 'NO_VENCIMENTO')!.mensagem, { ...DADOS, chavePix: '', pixCopiaECola: '', empresa: '' });
     expect(t).not.toContain('PIX');
     expect(t).not.toContain('{');
     expect(t).toContain('Qualquer dúvida, estou à disposição.');

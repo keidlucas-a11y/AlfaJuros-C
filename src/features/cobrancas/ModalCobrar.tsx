@@ -9,14 +9,29 @@ import { ehDataISOValida, formatarDataBR, hoje, paraDataISO } from '@/lib/datas'
 import { centavos } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
 import { telefoneParaWhatsApp } from '@/lib/formatacao';
+import { gerarPixCopiaECola, lerConfigPix } from '@/lib/pix';
 import type { Configuracoes } from '@/features/configuracoes/api';
 import { nomeContrato } from '@/features/emprestimos/rotulos';
 import { useRegistrarCobranca } from './api';
 import { CANAIS, categoriaSugerida, preencherMensagem, type Canal, type ItemCobranca, type Modelo } from './mensagens';
 
 export function chavePix(cfg: Configuracoes | null): string {
-  const pix = cfg?.pix as { chave?: unknown } | null | undefined;
-  return typeof pix?.chave === 'string' ? pix.chave : '';
+  return lerConfigPix(cfg?.pix).chave ?? '';
+}
+
+/** PIX copia e cola no valor exato (vazio se a chave, o nome ou a cidade não estiverem configurados). */
+export function pixDaCobranca(cfg: Configuracoes | null, valor: number, txid: string): string {
+  const pix = lerConfigPix(cfg?.pix);
+  return (
+    gerarPixCopiaECola({
+      tipo: pix.tipo,
+      chave: pix.chave ?? '',
+      nome: pix.nome_recebedor?.trim() || cfg?.empresa_nome || '',
+      cidade: pix.cidade ?? '',
+      valor,
+      txid,
+    }) ?? ''
+  );
 }
 
 export function ModalCobrar({
@@ -56,6 +71,7 @@ function Conteudo({ item, modelos, cfg, aoFechar }: { item: ItemCobranca; modelo
       multa: p.multa,
       juros: p.juros_atraso,
       chavePix: chavePix(cfg),
+      pixCopiaECola: pixDaCobranca(cfg, p.total_devido, `AJ${c.numero}P${p.numero}`),
       empresa: cfg?.empresa_nome ?? '',
     });
   const [mensagem, setMensagem] = useState(() => (modelo ? preencher(modelo.mensagem) : ''));
