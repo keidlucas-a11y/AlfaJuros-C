@@ -102,8 +102,16 @@ function FormularioAcordo({ clienteId, contratoInicial }: { clienteId: string; c
       titulo: 'Fechar o acordo?',
       mensagem: (
         <>
-          {ids.length === 1 ? 'O contrato escolhido será encerrado' : `Os ${ids.length} contratos escolhidos serão encerrados`} como <strong>renegociados</strong> e
-          substituídos por um acordo de <strong>{formatarBRL(valorTotal)}</strong>
+          {ids.length === 1 ? (
+            <>
+              O contrato escolhido será encerrado como <strong>renegociado</strong> e substituído
+            </>
+          ) : (
+            <>
+              Os {ids.length} contratos escolhidos serão encerrados como <strong>renegociados</strong> e substituídos
+            </>
+          )}{' '}
+          por um acordo de <strong>{formatarBRL(valorTotal)}</strong>
           {valorEntrada > 0 && (
             <>
               {' '}
