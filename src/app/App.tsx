@@ -5,6 +5,8 @@ import { ProvedorFeedback } from '@/components/ui/Feedback';
 import { RotaProtegida, RotaPublica } from '@/features/auth/guardas';
 import { PaginaCadastro, PaginaEntrar, PaginaRecuperarSenha, PaginaRedefinirSenha } from '@/features/auth/paginas';
 import { ProvedorSessao } from '@/features/auth/sessao';
+import { PaginaAcordos } from '@/features/acordos/PaginaAcordos';
+import { PaginaNovoAcordo } from '@/features/acordos/PaginaNovoAcordo';
 import { GuardaAssinatura, PaginaAssinatura } from '@/features/assinatura/paginas';
 import { PaginaCliente } from '@/features/clientes/PaginaCliente';
 import { PaginaClientes } from '@/features/clientes/PaginaClientes';
@@ -44,6 +46,7 @@ function Raiz() {
 const TELAS_PRONTAS: Record<string, ReactNode> = {
   '/clientes': <PaginaClientes />,
   '/emprestimos': <PaginaEmprestimos />,
+  '/acordos': <PaginaAcordos />,
 };
 
 const telasDoSistema: RouteObject[] = [
@@ -54,6 +57,7 @@ const telasDoSistema: RouteObject[] = [
   { path: 'clientes/:id', element: <PaginaCliente /> },
   { path: 'emprestimos/novo', element: <PaginaNovoEmprestimo /> },
   { path: 'emprestimos/:id', element: <PaginaEmprestimo /> },
+  { path: 'acordos/novo', element: <PaginaNovoAcordo /> },
 ];
 
 export const rotas: RouteObject[] = [

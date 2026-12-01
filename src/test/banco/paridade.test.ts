@@ -9,6 +9,7 @@ import { adicionarDias, dataISO, type DataISO } from '@/lib/datas';
 import { gerarVencimentos, type Periodicidade } from '@/lib/cronograma';
 import {
   aplicarTaxa,
+  calcularAcordo,
   calcularContrato,
   calcularEncargos,
   calcularPagamento,
@@ -18,7 +19,7 @@ import {
   valorDoModo,
 } from '@/lib/juros';
 import { criarBancoLocal, type BancoLocal } from './bancoLocal';
-import { criarCliente, pagar, parcelas, type ParcelaBanco } from './cenarios';
+import { chave, criarCliente, criarEmprestimo, pagar, parcelas, type ParcelaBanco } from './cenarios';
 
 /** Gerador pseudoaleatório com semente (resultados reproduzíveis). */
 function aleatorio(semente: number) {
@@ -224,4 +225,69 @@ it('contratos e sequências de pagamentos: banco == simulação em TypeScript', 
   expect(resumo!.parciais).toBeGreaterThan(10);
   expect(resumo!.com_juros_atraso).toBeGreaterThan(5);
   expect(resumo!.com_isencao).toBeGreaterThan(5);
+}, 120_000);
+
+it('acordos: dívida, parcelas e taxa do banco == cálculo da tela', async () => {
+  const r = aleatorio(4);
+  for (let caso = 0; caso < 30; caso++) {
+    const cliente = await criarCliente(b, usuario, `Acordo ${caso}`);
+    const regra: RegraAtraso = { multaTipo: 'VALOR', multaValor: centavos(r.inteiro(0, 2000)), multaPercentual: 0, jurosAtrasoPercentual: r.taxa() };
+    const ids: string[] = [];
+    for (let i = 0, n = r.inteiro(1, 3); i < n; i++) {
+      const e = await criarEmprestimo(b, usuario, cliente, {
+        valor: r.inteiro(1000, 3_000_000),
+        taxa: r.taxa(),
+        parcelas: r.inteiro(1, 5),
+        periodicidade: r.escolher(['SEMANAL', 'QUINZENAL', 'MENSAL'] as const),
+        data: '2025-01-10',
+        primeiroVencimento: adicionarDias(dataISO('2025-01-10'), r.inteiro(1, 40)),
+        extra: { p_multa_tipo: 'VALOR', p_multa_valor: regra.multaValor, p_juros_atraso: regra.jurosAtrasoPercentual },
+      });
+      if (r.chance(0.4)) {
+        const [p] = await parcelas(b, usuario, e.emprestimo_id);
+        await pagar(b, usuario, p!.id, 'PARCIAL', '2025-01-12', { p_valor: r.inteiro(1, Math.max(1, p!.valor - 1)) });
+      }
+      ids.push(e.emprestimo_id);
+    }
+    const data = adicionarDias(dataISO('2025-01-12'), r.inteiro(0, 200));
+
+    // Cálculo da tela: dívida e capital na data.
+    let divida = 0;
+    let capital = 0;
+    for (const id of ids) {
+      for (const p of (await parcelas(b, usuario, id)).filter((x) => x.status === 'EM_ABERTO' || x.status === 'PARCIAL')) {
+        const ts = paraTS(p);
+        divida += ts.saldo + calcularEncargos(ts, regra, data).total;
+        capital += ts.saldoPrincipal;
+      }
+    }
+    const valorTotal = centavos(Math.max(2, divida + r.inteiro(-Math.floor(divida / 2), Math.floor(divida / 3))));
+    const entrada = centavos(r.chance(0.5) ? r.inteiro(0, valorTotal - 1) : 0);
+    const qtd = r.inteiro(1, 12);
+    const esperado = calcularAcordo(centavos(capital), valorTotal, entrada, qtd);
+
+    const res = await b.rpc<{ emprestimo_id: string; divida_original: number }>(usuario, 'criar_acordo', {
+      p_chave: chave(),
+      p_emprestimo_ids: ids,
+      p_valor_total: valorTotal,
+      p_entrada: entrada,
+      p_quantidade_parcelas: qtd,
+      p_periodicidade: 'MENSAL',
+      p_primeiro_vencimento: adicionarDias(data, 30),
+      p_data: data,
+    });
+    expect(Number(res.divida_original)).toBe(divida);
+    const novas = await parcelas(b, usuario, res.emprestimo_id);
+    expect(novas.map((p) => [p.valor, p.valor_principal, p.valor_juros])).toEqual(esperado.parcelas.map((p) => [p.valor, p.principal, p.juros]));
+    const [contrato] = await b.consultar<{ taxa_juros: string; valor_principal: number; valor_juros: number }>(
+      usuario,
+      'SELECT taxa_juros, valor_principal, valor_juros FROM emprestimos WHERE id = $1',
+      [res.emprestimo_id],
+    );
+    expect({ taxa: Number(contrato!.taxa_juros), principal: Number(contrato!.valor_principal), juros: Number(contrato!.valor_juros) }).toEqual({
+      taxa: esperado.taxa,
+      principal: esperado.principal,
+      juros: esperado.juros,
+    });
+  }
 }, 120_000);

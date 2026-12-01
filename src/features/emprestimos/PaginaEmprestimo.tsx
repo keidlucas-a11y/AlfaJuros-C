@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Ban, Check, FileText, HandCoins, MoreHorizontal, Trash2, Undo2, X } from 'lucide-react';
+import { ArrowLeft, Ban, Check, FileText, HandCoins, Handshake, MoreHorizontal, Trash2, Undo2, X } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CampoSelecao } from '@/components/ui/Campo';
 import { Cartao, Esqueleto, EstadoErro, EstadoVazio, Etiqueta, Valor } from '@/components/ui/Exibicao';
@@ -167,6 +167,15 @@ function DetalheContrato({ resumo, contrato }: { resumo: ResumoEmprestimo; contr
           {ativo && (
             <Botao icone={<HandCoins className="size-4" />} onClick={() => setDialogo({ tipo: 'quitar' })}>
               Quitar contrato
+            </Botao>
+          )}
+          {ativo && (
+            <Botao
+              variante="secundario"
+              icone={<Handshake className="size-4" />}
+              onClick={() => navegar(`/acordos/novo?cliente=${contrato.cliente_id}&contrato=${contrato.id}`)}
+            >
+              Fazer acordo
             </Botao>
           )}
           {contrato.status === 'EM_ANALISE' && (

@@ -311,3 +311,39 @@ export function calcularPagamento(
     depois: { saldoJuros, saldoPrincipal, quitada, vencimento, rolagens, encargosDesde, encargosAbatidos },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Acordo
+
+export interface AcordoCalculado {
+  /** Valor do acordo menos a entrada: o que vira parcelas. */
+  financiado: Centavos;
+  /** Capital ainda na rua (limitado ao financiado): principal do acordo. */
+  principal: Centavos;
+  /** O resto do financiado conta como juros. */
+  juros: Centavos;
+  /** Taxa equivalente (juros ÷ principal), 4 casas, como o SQL grava. */
+  taxa: number;
+  parcelas: ParcelaGerada[];
+}
+
+/**
+ * Mesma conta da RPC `criar_acordo`: o capital ainda na rua vira o principal do acordo,
+ * o restante do valor financiado é juros, e as parcelas dividem o total (sobra na última).
+ */
+export function calcularAcordo(capital: Centavos, valorTotal: Centavos, entrada: Centavos, quantidade: number): AcordoCalculado {
+  if (entrada < 0 || valorTotal <= entrada) throw new RangeError('O valor do acordo precisa ser maior que a entrada.');
+  if (capital < 0) throw new RangeError('Capital inválido.');
+  const financiado = centavos(valorTotal - entrada);
+  const principal = centavos(Math.min(capital, financiado));
+  const juros = centavos(financiado - principal);
+  // round(juros * 100 / principal, 4) com inteiros (meio para cima, como o numeric do Postgres)
+  const taxa = principal > 0 ? Number((BigInt(juros) * 2_000_000n + BigInt(principal)) / (BigInt(principal) * 2n)) / 10_000 : 0;
+  const valores = distribuir(financiado, quantidade);
+  const principais = distribuir(principal, quantidade);
+  const parcelas = valores.map((valor, i) => {
+    const p = principais[i] ?? ZERO;
+    return { numero: i + 1, valor, principal: p, juros: centavos(valor - p) };
+  });
+  return { financiado, principal, juros, taxa: Math.min(taxa, 1000), parcelas };
+}

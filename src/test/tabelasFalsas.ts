@@ -36,6 +36,7 @@ class ConsultaFalsa implements PromiseLike<Resultado> {
   private filtros: [string, unknown][] = [];
   private ordem: { coluna: string; asc: boolean }[] = [];
   private unico: 'single' | 'maybe' | null = null;
+  private faixa: [number, number] | null = null;
   private contar = false;
 
   constructor(
@@ -78,6 +79,10 @@ class ConsultaFalsa implements PromiseLike<Resultado> {
     return this;
   }
   limit() {
+    return this;
+  }
+  range(de: number, ate: number) {
+    this.faixa = [de, ate];
     return this;
   }
   single() {
@@ -133,7 +138,7 @@ class ConsultaFalsa implements PromiseLike<Resultado> {
       }
       return 0;
     });
-    const copia = ordenadas.map((l) => ({ ...l }));
+    const copia = (this.faixa ? ordenadas.slice(this.faixa[0], this.faixa[1] + 1) : ordenadas).map((l) => ({ ...l }));
     if (this.unico) {
       if (copia.length === 0) {
         return this.unico === 'maybe' ? { data: null, error: null } : { data: null, error: { code: 'PGRST116', message: 'no rows' } };
