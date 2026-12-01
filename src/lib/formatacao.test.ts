@@ -48,3 +48,17 @@ describe('outros', () => {
     expect(formatarPercentual(2.5)).toBe('2,5%');
   });
 });
+
+describe('percentual', () => {
+  it('lê percentuais em pt-BR com até 4 casas', async () => {
+    const { parsePercentualBR, percentualParaCampo } = await import('./formatacao');
+    expect(parsePercentualBR('35')).toBe(35);
+    expect(parsePercentualBR('2,75%')).toBe(2.75);
+    expect(parsePercentualBR(' 0,1234 ')).toBe(0.1234);
+    expect(parsePercentualBR('1,23456')).toBeNull();
+    expect(parsePercentualBR('abc')).toBeNull();
+    expect(parsePercentualBR('')).toBeNull();
+    expect(percentualParaCampo(2.5)).toBe('2,5');
+    expect(percentualParaCampo(1000)).toBe('1000');
+  });
+});

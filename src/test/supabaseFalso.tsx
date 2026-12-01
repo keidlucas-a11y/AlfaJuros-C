@@ -58,8 +58,12 @@ export const supabaseFalso = {
       return { error: null };
     }),
   },
-  rpc: vi.fn(async (nome: string): Promise<{ data: unknown; error: unknown }> => {
+  /** Respostas simuladas por RPC: (args) => { data, error }. */
+  respostasRpc: {} as Record<string, (args: Record<string, unknown>) => { data: unknown; error: unknown }>,
+  rpc: vi.fn(async (nome: string, args: Record<string, unknown> = {}): Promise<{ data: unknown; error: unknown }> => {
     if (nome === 'situacao_acesso') return { data: supabaseFalso.situacao, error: null };
+    const resposta = supabaseFalso.respostasRpc[nome];
+    if (resposta) return resposta(args);
     return { data: null, error: { code: 'PGRST202', message: `rpc ${nome} não simulada` } };
   }),
   // Imita o Supabase real: canal de mesmo nome é reaproveitado, on() depois de subscribe() lança
@@ -95,6 +99,7 @@ export const supabaseFalso = {
     supabaseFalso.ouvintes.clear();
     supabaseFalso.canais.clear();
     supabaseFalso.tabelas.limpar();
+    supabaseFalso.respostasRpc = {};
     supabaseFalso.situacao = { tem_acesso: true, motivo: 'TESTE', status: 'TESTE', plano: null, termina_em: '2099-01-01T00:00:00Z', agora: '2098-12-29T00:00:00Z' };
     vi.clearAllMocks();
   },

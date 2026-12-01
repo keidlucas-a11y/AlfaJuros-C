@@ -98,6 +98,24 @@
   .nao-imprimir {
     display: none !important;
   }
+  /* Impressão de um documento (recibo, contrato): só a área marcada aparece. */
+  html.imprimindo body * {
+    visibility: hidden;
+  }
+  html.imprimindo .area-impressao,
+  html.imprimindo .area-impressao * {
+    visibility: visible;
+    color: #000 !important;
+  }
+  html.imprimindo .area-impressao {
+    position: fixed;
+    inset: 0;
+    padding: 24px;
+    background: #fff;
+  }
+  html.imprimindo dialog::backdrop {
+    background: #fff;
+  }
   body {
     background: #fff;
     color: #000;

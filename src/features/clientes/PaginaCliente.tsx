@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, MessageCircle, Pencil, Phone, Trash2 } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Pencil, Phone, Plus, Trash2 } from 'lucide-react';
+import { useResumosDoCliente } from '@/features/emprestimos/api';
+import { nomeContrato, situacaoContrato } from '@/features/emprestimos/rotulos';
 import { Botao } from '@/components/ui/Botao';
 import { Cartao, Esqueleto, EstadoErro, EstadoVazio, Etiqueta, Valor } from '@/components/ui/Exibicao';
 import { useAvisos, useConfirmar } from '@/components/ui/Feedback';
@@ -141,6 +143,8 @@ function FichaCliente({ cliente: c }: { cliente: Cliente }) {
         </div>
       </div>
 
+      <EmprestimosDoCliente clienteId={c.id} />
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Bloco titulo="Contato">
           <Dado rotulo="Telefone">
@@ -211,5 +215,63 @@ function FichaCliente({ cliente: c }: { cliente: Cliente }) {
 
       <FormularioCliente aberto={editando} aoFechar={() => setEditando(false)} cliente={c} />
     </>
+  );
+}
+
+function EmprestimosDoCliente({ clienteId }: { clienteId: string }) {
+  const contratos = useResumosDoCliente(clienteId);
+  const dataHoje = hoje();
+  const ativos = (contratos.data ?? []).filter((e) => e.status === 'ATIVO');
+  const devido = ativos.reduce((s, e) => s + e.total_devido, 0);
+  const recebido = (contratos.data ?? []).reduce((s, e) => s + e.total_recebido, 0);
+  return (
+    <Cartao className="mb-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 className="font-bold">Empréstimos</h2>
+          {contratos.data && contratos.data.length > 0 && (
+            <p className="text-sm text-texto-suave">
+              Devendo hoje <Valor centavos={centavos(devido)} forte /> · já pagou <Valor centavos={centavos(recebido)} />
+            </p>
+          )}
+        </div>
+        <Link
+          to={`/emprestimos/novo?cliente=${clienteId}`}
+          className="inline-flex h-9 items-center gap-2 rounded-xl bg-marca px-3 text-sm font-semibold text-sobre-marca hover:bg-marca-forte"
+        >
+          <Plus className="size-4" aria-hidden /> Novo empréstimo
+        </Link>
+      </div>
+      {contratos.isPending ? (
+        <Esqueleto className="h-16 w-full" />
+      ) : contratos.isError ? (
+        <EstadoErro mensagem={mensagemDeErro(contratos.error)} aoTentarDeNovo={() => contratos.refetch()} />
+      ) : contratos.data.length === 0 ? (
+        <p className="text-sm text-texto-suave">Nenhum empréstimo para este cliente.</p>
+      ) : (
+        <ul className="divide-y divide-borda">
+          {contratos.data.map((e) => {
+            const s = situacaoContrato(e, dataHoje);
+            return (
+              <li key={e.id}>
+                <Link to={`/emprestimos/${e.id}`} className="-mx-2 flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 hover:bg-superficie-2">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">{nomeContrato(e)}</span>
+                    <span className="block text-xs text-texto-suave">
+                      {formatarDataBR(paraDataISO(e.data_emprestimo)!)} · <Valor centavos={centavos(e.valor_principal)} /> · {e.parcelas_pagas}/
+                      {e.quantidade_parcelas} parcelas
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    {e.status === 'ATIVO' && <Valor centavos={centavos(e.total_devido)} forte />}
+                    <Etiqueta tom={s.tom}>{s.rotulo}</Etiqueta>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Cartao>
   );
 }

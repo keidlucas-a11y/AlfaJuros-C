@@ -8,6 +8,9 @@ import { ProvedorSessao } from '@/features/auth/sessao';
 import { GuardaAssinatura, PaginaAssinatura } from '@/features/assinatura/paginas';
 import { PaginaCliente } from '@/features/clientes/PaginaCliente';
 import { PaginaClientes } from '@/features/clientes/PaginaClientes';
+import { PaginaEmprestimo } from '@/features/emprestimos/PaginaEmprestimo';
+import { PaginaEmprestimos } from '@/features/emprestimos/PaginaEmprestimos';
+import { PaginaNovoEmprestimo } from '@/features/emprestimos/PaginaNovoEmprestimo';
 import { codigoDoErro } from '@/lib/erros';
 import { supabaseConfigurado } from '@/lib/supabase';
 import { Layout } from './Layout';
@@ -40,6 +43,7 @@ function Raiz() {
 /** Telas já reconstruídas; as demais mostram "Em reconstrução" até a etapa delas. */
 const TELAS_PRONTAS: Record<string, ReactNode> = {
   '/clientes': <PaginaClientes />,
+  '/emprestimos': <PaginaEmprestimos />,
 };
 
 const telasDoSistema: RouteObject[] = [
@@ -48,6 +52,8 @@ const telasDoSistema: RouteObject[] = [
     return item.caminho === '/' ? { index: true, element: elemento } : { path: item.caminho.slice(1), element: elemento };
   }),
   { path: 'clientes/:id', element: <PaginaCliente /> },
+  { path: 'emprestimos/novo', element: <PaginaNovoEmprestimo /> },
+  { path: 'emprestimos/:id', element: <PaginaEmprestimo /> },
 ];
 
 export const rotas: RouteObject[] = [

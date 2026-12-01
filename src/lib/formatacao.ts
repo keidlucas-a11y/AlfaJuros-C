@@ -61,3 +61,19 @@ const formatadorPercentual = new Intl.NumberFormat('pt-BR', { maximumFractionDig
 export function formatarPercentual(valor: number): string {
   return `${formatadorPercentual.format(valor)}%`;
 }
+
+/**
+ * Percentual digitado em pt-BR: "35", "35,5", "2,75%", "0,1234". Até 4 casas decimais.
+ * Retorna null se inválido.
+ */
+export function parsePercentualBR(texto: string): number | null {
+  const limpo = texto.replace('%', '').trim().replace(/\./g, '').replace(',', '.');
+  if (!/^\d+(\.\d{1,4})?$/.test(limpo)) return null;
+  const valor = Number(limpo);
+  return Number.isFinite(valor) ? valor : null;
+}
+
+/** 35 → "35"; 2.5 → "2,5" (para campos de edição). */
+export function percentualParaCampo(valor: number): string {
+  return formatadorPercentual.format(valor).replace(/\./g, '');
+}

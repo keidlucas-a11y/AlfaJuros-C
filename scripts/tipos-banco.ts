@@ -7,6 +7,7 @@
 import type { PGlite } from '@electric-sql/pglite';
 
 interface Coluna {
+  view: boolean;
   tabela: string;
   coluna: string;
   tipo: string;
@@ -56,17 +57,26 @@ function tipoTS(udt: string): string {
   return t;
 }
 
+/**
+ * O Postgres marca toda coluna de view como "pode ser nula". Aqui ficam as que
+ * realmente podem ser nulas; as demais são garantidas pela própria view.
+ */
+export const NULOS_EM_VIEWS: Record<string, string[]> = {
+  emprestimos_resumo: ['cliente_telefone', 'proximo_vencimento', 'encerrado_em', 'renegociado_para'],
+  parcelas_situacao: ['encargos_desde', 'quitada_em'],
+};
+
 const chaveTS = (nome: string) => (/^[a-z_][a-z0-9_]*$/.test(nome) ? nome : JSON.stringify(nome));
 
 export async function gerarTipos(db: PGlite): Promise<string> {
   const colunas = (
     await db.query<Coluna>(`
-      SELECT c.table_name AS tabela, c.column_name AS coluna, c.udt_name AS tipo,
+      SELECT t.table_type = 'VIEW' AS view, c.table_name AS tabela, c.column_name AS coluna, c.udt_name AS tipo,
              c.is_nullable = 'YES' AS nulo,
              (c.column_default IS NOT NULL OR c.is_identity = 'YES') AS tem_padrao
       FROM information_schema.columns c
       JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name
-      WHERE c.table_schema = 'public' AND t.table_type = 'BASE TABLE'
+      WHERE c.table_schema = 'public' AND t.table_type IN ('BASE TABLE', 'VIEW')
         AND has_table_privilege('authenticated', format('%I.%I', c.table_schema, c.table_name), 'SELECT')
       ORDER BY c.table_name, c.ordinal_position`)
   ).rows;
@@ -115,7 +125,11 @@ export async function gerarTipos(db: PGlite): Promise<string> {
       ORDER BY p.proname`)
   ).rows;
 
-  const tabelas = [...new Set(colunas.map((c) => c.tabela))];
+  for (const c of colunas) {
+    if (c.view) c.nulo = (NULOS_EM_VIEWS[c.tabela] ?? []).includes(c.coluna);
+  }
+  const tabelas = [...new Set(colunas.filter((c) => !c.view).map((c) => c.tabela))];
+  const views = [...new Set(colunas.filter((c) => c.view).map((c) => c.tabela))];
   const linhas: string[] = [
     '// ARQUIVO GERADO por `npm run tipos` a partir de supabase/migrations. Não edite à mão.',
     '',
@@ -157,7 +171,25 @@ export async function gerarTipos(db: PGlite): Promise<string> {
     }
     linhas.push('      };');
   }
-  linhas.push('    };', '    Views: { [_ in never]: never };', '    Functions: {');
+  linhas.push('    };');
+  if (views.length === 0) {
+    linhas.push('    Views: { [_ in never]: never };');
+  } else {
+    linhas.push('    Views: {');
+    for (const view of views) {
+      const cols = colunas.filter((c) => c.tabela === view);
+      linhas.push(
+        `      ${chaveTS(view)}: {`,
+        '        Row: {',
+        ...cols.map((c) => `          ${chaveTS(c.coluna)}: ${tipoTS(c.tipo)}${c.nulo ? ' | null' : ''};`),
+        '        };',
+        '        Relationships: [];',
+        '      };',
+      );
+    }
+    linhas.push('    };');
+  }
+  linhas.push('    Functions: {');
 
   for (const f of funcoes) {
     const args = f.args.filter((a) => a.nome);
@@ -182,6 +214,7 @@ export async function gerarTipos(db: PGlite): Promise<string> {
     "export type Linha<T extends keyof TabelasPublicas> = TabelasPublicas[T]['Row'];",
     "export type NovaLinha<T extends keyof TabelasPublicas> = TabelasPublicas[T]['Insert'];",
     "export type Alteracao<T extends keyof TabelasPublicas> = TabelasPublicas[T]['Update'];",
+    "export type LinhaView<V extends keyof Database['public']['Views']> = Database['public']['Views'][V]['Row'];",
     "export type ArgsRpc<F extends keyof Database['public']['Functions']> = Database['public']['Functions'][F]['Args'];",
     '',
   );
