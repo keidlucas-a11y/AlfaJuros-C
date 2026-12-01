@@ -12,7 +12,7 @@ alterado: as migrations dele ficam só como referência em `legacy/supabase/`.
 | `migrations/20261130000300_v2_assinatura.sql` | Teste grátis, assinatura e bloqueio (conta sem acesso fica somente leitura); processamento dos eventos da Cakto. |
 | `functions/cakto-webhook/` | Edge Function que recebe os eventos da Cakto, confere o segredo e repassa ao banco. |
 
-As duas são **idempotentes**: rodar de novo não dá erro nem duplica nada.
+Todas as migrations são **idempotentes**: rodar de novo não dá erro nem duplica nada. Aplique na ordem dos números.
 
 ## Regras de segurança do banco
 
