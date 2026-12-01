@@ -19,6 +19,7 @@
  */
 import { centavos, distribuir, ZERO, type Centavos } from './dinheiro';
 import { adicionarMeses, diferencaEmDias, type DataISO } from './datas';
+import { ErroDeNegocio } from './erros';
 
 /** Dias de atraso que formam um "mês" para os juros de atraso. */
 export const DIAS_POR_MES_ATRASO = 30;
@@ -207,7 +208,7 @@ export interface ResultadoPagamento {
   };
 }
 
-export class ErroPagamento extends Error {}
+export class ErroPagamento extends ErroDeNegocio {}
 
 /** Valor que o modo exige (TOTAL e JUROS); no PARCIAL é o máximo aceito. */
 export function valorDoModo(parcela: ParcelaParaPagamento, encargos: Encargos, opcoes: Omit<OpcoesPagamento, 'valor'>): Centavos {

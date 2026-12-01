@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createBrowserRouter, Outlet, RouterProvider, type RouteObject } from 'react-router-dom';
 import { ProvedorFeedback } from '@/components/ui/Feedback';
@@ -5,6 +6,8 @@ import { RotaProtegida, RotaPublica } from '@/features/auth/guardas';
 import { PaginaCadastro, PaginaEntrar, PaginaRecuperarSenha, PaginaRedefinirSenha } from '@/features/auth/paginas';
 import { ProvedorSessao } from '@/features/auth/sessao';
 import { GuardaAssinatura, PaginaAssinatura } from '@/features/assinatura/paginas';
+import { PaginaCliente } from '@/features/clientes/PaginaCliente';
+import { PaginaClientes } from '@/features/clientes/PaginaClientes';
 import { codigoDoErro } from '@/lib/erros';
 import { supabaseConfigurado } from '@/lib/supabase';
 import { Layout } from './Layout';
@@ -34,9 +37,18 @@ function Raiz() {
   );
 }
 
-const telasDoSistema: RouteObject[] = TODOS_ITENS.filter((item) => item.caminho !== '/assinatura').map((item) =>
-  item.caminho === '/' ? { index: true, element: <PaginaEmReconstrucao item={item} /> } : { path: item.caminho.slice(1), element: <PaginaEmReconstrucao item={item} /> },
-);
+/** Telas já reconstruídas; as demais mostram "Em reconstrução" até a etapa delas. */
+const TELAS_PRONTAS: Record<string, ReactNode> = {
+  '/clientes': <PaginaClientes />,
+};
+
+const telasDoSistema: RouteObject[] = [
+  ...TODOS_ITENS.filter((item) => item.caminho !== '/assinatura').map<RouteObject>((item) => {
+    const elemento = TELAS_PRONTAS[item.caminho] ?? <PaginaEmReconstrucao item={item} />;
+    return item.caminho === '/' ? { index: true, element: elemento } : { path: item.caminho.slice(1), element: elemento };
+  }),
+  { path: 'clientes/:id', element: <PaginaCliente /> },
+];
 
 export const rotas: RouteObject[] = [
   {

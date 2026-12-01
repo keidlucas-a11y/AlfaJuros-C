@@ -4,6 +4,11 @@
  * quem precisa reagir a um erro específico.
  */
 
+/** Erro de regra de negócio do próprio app: a mensagem já é para a tela. */
+export class ErroDeNegocio extends Error {
+  override name = 'ErroDeNegocio';
+}
+
 interface ErroComCampos {
   message?: unknown;
   code?: unknown;
@@ -58,6 +63,7 @@ export function ehErroDeRede(erro: unknown): boolean {
 export function mensagemDeErro(erro: unknown, padrao = 'Não foi possível concluir. Tente de novo.'): string {
   if (!erro) return padrao;
   if (typeof erro === 'string') return erro;
+  if (erro instanceof ErroDeNegocio) return erro.message;
   if (ehErroDeRede(erro)) return SEM_CONEXAO;
 
   const { code, message, hint } = campos(erro);
