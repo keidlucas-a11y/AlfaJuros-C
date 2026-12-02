@@ -44,6 +44,9 @@ describe('liberar acesso (admin)', () => {
     const menu = screen.getByRole('dialog', { name: 'Menu' });
     await userEvent.click(await within(menu).findByRole('link', { name: 'Liberar acesso' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument());
+    await userEvent.click(screen.getByRole('button', { name: 'Menu da conta' }));
+    expect(await screen.findByRole('link', { name: /Liberar acesso \(admin\)/ })).toHaveAttribute('href', '/admin');
+    await userEvent.click(screen.getByRole('button', { name: 'Menu da conta' }));
     const tabela = await screen.findByRole('table', { name: 'Vendas e liberações' });
     expect(within(tabela).getByText('ana@gmail.com')).toBeInTheDocument();
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Banknote, CalendarDays, CreditCard, HandCoins, Handshake, LogOut, Menu, Moon, Plus, ShoppingBag, Sun, UserCircle, UserPlus, X } from 'lucide-react';
+import { Banknote, CalendarDays, CreditCard, HandCoins, Handshake, KeyRound, LogOut, Menu, Moon, Plus, ShoppingBag, Sun, UserCircle, UserPlus, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { aplicarTema, assinarTema, temaAtual } from '@/lib/preferencias';
 import { useConfirmar } from '@/components/ui/Feedback';
@@ -63,6 +63,7 @@ function MenuPerfil() {
     };
   }, [aberto]);
 
+  const admin = useEhAdmin();
   const item = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-texto-suave hover:bg-superficie-2 hover:text-texto';
 
   return (
@@ -92,6 +93,11 @@ function MenuPerfil() {
             <Link to="/assinatura" className={item} onClick={() => setAberto(false)}>
               <CreditCard className="size-4" aria-hidden /> Assinatura
             </Link>
+            {admin.data && (
+              <Link to="/admin" className={cn(item, 'text-marca hover:text-marca')} onClick={() => setAberto(false)}>
+                <KeyRound className="size-4" aria-hidden /> Liberar acesso (admin)
+              </Link>
+            )}
             <button
               type="button"
               className={cn(item, 'hover:bg-perigo-suave hover:text-perigo')}
