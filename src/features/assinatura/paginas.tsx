@@ -1,14 +1,14 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Check, Clock, Crown, ExternalLink, Infinity as InfinityIcon, Lock, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Check, Crown, Infinity as InfinityIcon, Lock, MessageCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CabecalhoPagina, Cartao, Esqueleto, EstadoErro, Etiqueta } from '@/components/ui/Exibicao';
 import { cn } from '@/lib/cn';
 import { formatarDataHoraBR } from '@/lib/datas';
 import { formatarBRL } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
-import { sair, useNomeUsuario, useUsuario } from '@/features/auth/sessao';
+import { sair, useUsuario } from '@/features/auth/sessao';
 import { diasRestantes, useSituacaoAcesso, type SituacaoAcesso } from './acesso';
-import { linkCheckout, NOME_PLANO, PLANOS } from './planos';
+import { linkWhatsappVendas, NOME_PLANO, OFERTA } from './planos';
 
 const RECURSOS = [
   'Clientes, empréstimos e acordos ilimitados',
@@ -46,9 +46,62 @@ export function descreverSituacao(s: SituacaoAcesso): string {
   }
 }
 
+const PASSOS = ['Chame no WhatsApp', 'Pague o Pix', 'O acesso é liberado nesta conta'];
+
+/** Venda pelo X1: preço único por Pix e botão para o WhatsApp de vendas. */
+function CartaoOferta({ email }: { email?: string }) {
+  const link = linkWhatsappVendas(email);
+  return (
+    <Cartao className="relative mx-auto flex max-w-xl flex-col gap-5 border-marca ring-2 ring-marca/30">
+      <span className="absolute -top-3 left-5">
+        <Etiqueta tom="marca">Pagamento único</Etiqueta>
+      </span>
+      <div>
+        <p className="font-semibold">Acesso completo ao AlfaJuros</p>
+        <p className="mt-1">
+          <span className="valor text-4xl font-extrabold">{formatarBRL(OFERTA.preco)}</span>{' '}
+          <span className="text-sm text-texto-suave">por {OFERTA.tempo} · no Pix</span>
+        </p>
+        <p className="mt-1 text-xs text-texto-suave">Sem mensalidade e sem renovação automática.</p>
+      </div>
+      <ul className="flex flex-col gap-2 text-sm">
+        {RECURSOS.map((r) => (
+          <li key={r} className="flex gap-2">
+            <Check className="mt-0.5 size-4 shrink-0 text-sucesso" aria-hidden />
+            {r}
+          </li>
+        ))}
+      </ul>
+      <ol className="grid gap-2 sm:grid-cols-3" aria-label="Como renovar">
+        {PASSOS.map((p, i) => (
+          <li key={p} className="flex items-center gap-2 rounded-xl border border-borda bg-superficie-2 px-3 py-2 text-xs font-semibold">
+            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-marca text-[10px] font-extrabold text-sobre-marca">{i + 1}</span>
+            {p}
+          </li>
+        ))}
+      </ol>
+      {link ? (
+        <a
+          href={link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="reflexo inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-marca text-base font-semibold text-sobre-marca transition-colors hover:bg-marca-forte"
+        >
+          <MessageCircle className="size-5" aria-hidden />
+          Renovar pelo WhatsApp
+        </a>
+      ) : (
+        <p className="rounded-xl bg-superficie-2 px-4 py-3 text-center text-sm font-medium">Para renovar, fale com quem te vendeu o acesso.</p>
+      )}
+      <p className="text-center text-xs text-texto-suave">
+        Use o e-mail desta conta{email ? ` (${email})` : ""}. Depois de liberado, toque em &quot;Já paguei, verificar&quot;.
+      </p>
+    </Cartao>
+  );
+}
+
 export function PaginaAssinatura({ bloqueado = false }: { bloqueado?: boolean }) {
   const usuario = useUsuario();
-  const nome = useNomeUsuario();
   const situacao = useSituacaoAcesso();
 
   return (
@@ -57,7 +110,7 @@ export function PaginaAssinatura({ bloqueado = false }: { bloqueado?: boolean })
         titulo={bloqueado ? 'Seu acesso está pausado' : 'Assinatura'}
         descricao={
           bloqueado
-            ? 'Seus dados continuam guardados e seguros. Escolha um plano para voltar a registrar operações.'
+            ? 'Seus dados continuam guardados e seguros. Renove para voltar a registrar operações.'
             : 'Acompanhe seu plano e renove quando quiser.'
         }
       />
@@ -90,57 +143,7 @@ export function PaginaAssinatura({ bloqueado = false }: { bloqueado?: boolean })
         )}
       </Cartao>
 
-      {situacao.data?.motivo !== 'VITALICIA' && (
-        <>
-          <div className="grid gap-4 md:grid-cols-3">
-            {PLANOS.map((p) => {
-              const atual = situacao.data?.tem_acesso && situacao.data.plano === p.plano;
-              return (
-                <Cartao key={p.plano} className={cn('relative flex flex-col gap-4', p.destaque && 'border-marca ring-2 ring-marca/30')}>
-                  {p.destaque && (
-                    <span className="absolute -top-3 left-5">
-                      <Etiqueta tom="marca">{p.destaque}</Etiqueta>
-                    </span>
-                  )}
-                  <div>
-                    <p className="font-semibold">{p.nome}</p>
-                    <p className="mt-1">
-                      <span className="valor text-3xl font-extrabold">{formatarBRL(p.preco)}</span>{' '}
-                      <span className="text-sm text-texto-suave">{p.periodo}</span>
-                    </p>
-                    {p.observacao && <p className="mt-1 text-xs text-texto-suave">{p.observacao}</p>}
-                  </div>
-                  <ul className="flex flex-col gap-2 text-sm">
-                    {RECURSOS.map((r) => (
-                      <li key={r} className="flex gap-2">
-                        <Check className="mt-0.5 size-4 shrink-0 text-sucesso" aria-hidden />
-                        {r}
-                      </li>
-                    ))}
-                  </ul>
-                  <a
-                    href={linkCheckout(p, { email: usuario.email, nome, usuarioId: usuario.id })}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(
-                      'mt-auto inline-flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors',
-                      p.destaque ? 'bg-marca text-sobre-marca hover:bg-marca-forte' : 'border border-borda hover:bg-superficie-2',
-                    )}
-                  >
-                    {atual ? 'Renovar' : 'Assinar'} {p.nome}
-                    <ExternalLink className="size-4" aria-hidden />
-                  </a>
-                </Cartao>
-              );
-            })}
-          </div>
-          <p className="mt-4 flex items-start gap-2 text-sm text-texto-suave">
-            <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
-            O pagamento é feito na Cakto. Use o mesmo e-mail da sua conta ({usuario.email}). Assim que o pagamento for aprovado, o acesso é
-            liberado aqui automaticamente.
-          </p>
-        </>
-      )}
+      {situacao.data?.motivo !== 'VITALICIA' && <CartaoOferta email={usuario.email} />}
 
       {bloqueado && (
         <div className="mt-8 text-center">
@@ -199,7 +202,7 @@ export function AvisoAssinatura() {
     >
       <span className="font-medium">{descreverSituacao(s)}</span>
       <Link to="/assinatura" className="font-semibold underline-offset-2 hover:underline">
-        Ver planos
+        Renovar
       </Link>
     </div>
   );

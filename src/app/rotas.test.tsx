@@ -67,18 +67,18 @@ describe('assinatura', () => {
     expect(await screen.findByRole('link', { name: 'Teste grátis: 3 dias restantes.' })).toBeInTheDocument();
   });
 
-  it('sem acesso: qualquer tela mostra os planos, com link de checkout já preenchido', async () => {
+  it('sem acesso: qualquer tela mostra a oferta de renovação por Pix (X1)', async () => {
     supabaseFalso.sessao = sessaoFalsa();
     supabaseFalso.situacao = { tem_acesso: false, motivo: 'TESTE_EXPIRADO', status: 'TESTE', plano: null, termina_em: '2026-01-01T00:00:00Z' };
     renderizarApp(rotas, '/emprestimos');
     expect(await screen.findByRole('heading', { name: 'Seu acesso está pausado' })).toBeInTheDocument();
     expect(screen.getByText('Seu teste grátis terminou.')).toBeInTheDocument();
-    const link = screen.getByRole('link', { name: /Assinar Anual/ });
-    const url = new URL(link.getAttribute('href')!);
-    expect(url.origin + url.pathname).toBe('https://pay.cakto.com.br/fvrdvxb_1132529');
-    expect(url.searchParams.get('email')).toBe('dono@teste.com');
-    expect(url.searchParams.get('sck')).toBe('11111111-1111-4111-8111-111111111111');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(screen.getByText('R$ 37,00')).toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Como renovar' })).toBeInTheDocument();
+    const whatsapp = new URL(screen.getByRole('link', { name: /Renovar pelo WhatsApp/ }).getAttribute('href')!);
+    expect(whatsapp.origin + whatsapp.pathname).toBe('https://wa.me/5511967126376');
+    expect(whatsapp.searchParams.get('text')).toContain('dono@teste.com');
+    expect(screen.queryByRole('link', { name: /Assinar/ })).not.toBeInTheDocument();
   });
 
   it('vitalício: não oferece planos', async () => {
@@ -86,7 +86,7 @@ describe('assinatura', () => {
     supabaseFalso.situacao = { tem_acesso: true, motivo: 'VITALICIA', status: 'ATIVA', plano: 'VITALICIO', termina_em: null };
     renderizarApp(rotas, '/assinatura');
     expect(await screen.findByText('Plano Vitalício ativo. Seu acesso não expira.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /Assinar/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('R$ 37,00')).not.toBeInTheDocument();
   });
 
   it('erro ao consultar a assinatura mostra mensagem em português e permite tentar de novo', async () => {

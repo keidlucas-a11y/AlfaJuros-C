@@ -53,3 +53,21 @@ export function linkCheckout(plano: DetalhesPlano, dados: { email?: string; nome
   if (dados.usuarioId) url.searchParams.set('sck', dados.usuarioId);
   return url.toString();
 }
+
+// ---------------------------------------------------------------------------
+// Venda pelo X1 no WhatsApp (Pix direto). O acesso é liberado à mão na tela
+// "Liberar acesso" (só o administrador vê). A Cakto fica para quando escalar.
+
+/** Oferta mostrada quando o acesso vence (e valor/tempo sugeridos na liberação). */
+export const OFERTA = { preco: centavos(3700), plano: 'ANUAL' as Plano, tempo: '12 meses' } as const;
+
+/** WhatsApp de vendas: DDI + DDD + número, só dígitos (ex.: 5511999999999). Vazio = sem botão. */
+export const WHATSAPP_VENDAS = '5511967126376';
+
+/** Link do WhatsApp com a mensagem já escrita (inclui o e-mail da conta, para liberar a conta certa). */
+export function linkWhatsappVendas(email?: string, numero: string = WHATSAPP_VENDAS): string | null {
+  const digitos = numero.replace(/\D/g, '');
+  if (!digitos) return null;
+  const texto = `Olá! Quero liberar meu acesso ao AlfaJuros.${email ? ` Meu e-mail de cadastro é ${email}.` : ''}`;
+  return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
+}

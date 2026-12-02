@@ -1226,6 +1226,9 @@ export type Database = {
       };
     };
     Functions: {
+      admin_cancelar_liberacao: { Args: { p_chave: string; p_id: string }; Returns: Json };
+      admin_liberar_acesso: { Args: { p_chave: string; p_email: string; p_plano: string; p_valor?: number; p_observacao?: string }; Returns: Json };
+      admin_listar_liberacoes: { Args: Record<PropertyKey, never>; Returns: Json };
       aplicar_taxa: { Args: { p_valor: number; p_taxa: number }; Returns: number };
       aprovar_emprestimo: { Args: { p_chave: string; p_emprestimo_id: string; p_forma_liberacao?: string }; Returns: Json };
       baixar_perda: { Args: { p_emprestimo_id: string; p_motivo: string; p_data?: string }; Returns: Json };
@@ -1233,6 +1236,7 @@ export type Database = {
       criar_acordo: { Args: { p_chave: string; p_emprestimo_ids: string[]; p_valor_total: number; p_entrada: number; p_quantidade_parcelas: number; p_periodicidade: string; p_primeiro_vencimento: string; p_forma_entrada?: string; p_data?: string; p_multa_tipo?: string; p_multa_valor?: number; p_multa_percentual?: number; p_juros_atraso?: number; p_observacoes?: string }; Returns: Json };
       criar_emprestimo: { Args: { p_chave: string; p_cliente_id: string; p_valor: number; p_taxa: number; p_quantidade_parcelas: number; p_periodicidade: string; p_primeiro_vencimento: string; p_data_emprestimo?: string; p_forma_liberacao?: string; p_multa_tipo?: string; p_multa_valor?: number; p_multa_percentual?: number; p_juros_atraso?: number; p_finalidade?: string; p_observacoes?: string; p_em_analise?: boolean }; Returns: Json };
       criar_produto_brique: { Args: { p_chave: string; p_nome: string; p_quantidade: number; p_custo_unitario: number; p_forma?: string; p_categoria?: string; p_frete?: number; p_outras_despesas?: number; p_preco_venda_alvo?: number; p_data_compra?: string; p_fornecedor?: string; p_observacoes?: string }; Returns: Json };
+      eh_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       estornar_pagamento: { Args: { p_chave: string; p_pagamento_id: string; p_motivo: string }; Returns: Json };
       excluir_emprestimo: { Args: { p_emprestimo_id: string; p_motivo: string }; Returns: Json };
       excluir_lancamento: { Args: { p_lancamento_id: string; p_motivo: string }; Returns: Json };

@@ -19,6 +19,7 @@ import { PaginaAuditoria } from '@/features/auditoria/PaginaAuditoria';
 import { PaginaBackup } from '@/features/backup/PaginaBackup';
 import { PaginaPerfil } from '@/features/perfil/PaginaPerfil';
 import { GuardaAssinatura, PaginaAssinatura } from '@/features/assinatura/paginas';
+import { PaginaLiberarAcesso } from '@/features/admin/PaginaLiberarAcesso';
 import { PaginaCliente } from '@/features/clientes/PaginaCliente';
 import { PaginaClientes } from '@/features/clientes/PaginaClientes';
 import { PaginaEmprestimo } from '@/features/emprestimos/PaginaEmprestimo';
@@ -80,6 +81,7 @@ const telasDoSistema: RouteObject[] = [
   { path: 'emprestimos/novo', element: <PaginaNovoEmprestimo /> },
   { path: 'emprestimos/:id', element: <PaginaEmprestimo /> },
   { path: 'acordos/novo', element: <PaginaNovoAcordo /> },
+  { path: 'admin', element: <PaginaLiberarAcesso /> },
 ];
 
 export const rotas: RouteObject[] = [

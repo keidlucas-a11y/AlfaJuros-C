@@ -8,7 +8,8 @@ import { Logo } from '@/components/ui/Logo';
 import { sair, useNomeUsuario, useUsuario } from '@/features/auth/sessao';
 import { AvisoAssinatura, SeloPlano } from '@/features/assinatura/paginas';
 import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
-import { NAVEGACAO, TODOS_ITENS } from './navegacao';
+import { GRUPO_ADMIN, NAVEGACAO, TODOS_ITENS } from './navegacao';
+import { useEhAdmin } from '@/features/admin/liberacoes';
 
 const botaoIcone =
   'rounded-xl border border-borda bg-superficie p-2 text-texto-suave shadow-sm transition-all hover:border-marca/50 hover:text-marca active:scale-95';
@@ -109,9 +110,11 @@ function MenuPerfil() {
 }
 
 function ListaNavegacao({ aoNavegar }: { aoNavegar?: () => void }) {
+  const admin = useEhAdmin();
+  const grupos = admin.data ? [...NAVEGACAO, GRUPO_ADMIN] : NAVEGACAO;
   return (
     <nav aria-label="Menu principal" className="flex flex-col gap-5">
-      {NAVEGACAO.map((grupo) => (
+      {grupos.map((grupo) => (
         <div key={grupo.titulo}>
           <p className="mb-2 px-3 text-[10px] font-extrabold uppercase tracking-wider text-texto-suave">{grupo.titulo}</p>
           <ul className="flex flex-col gap-1">

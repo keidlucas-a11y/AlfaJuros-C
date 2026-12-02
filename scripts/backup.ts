@@ -21,6 +21,7 @@ export const TABELAS_BACKUP: Record<string, string[]> = {
   configuracoes: ['owner_id'],
   assinaturas: ['owner_id'],
   eventos_webhook: ['id'],
+  liberacoes: ['id'],
   sequencias: ['owner_id', 'nome'],
   operacoes: ['owner_id', 'chave'],
   clientes: ['id'],
