@@ -117,6 +117,17 @@
   }
 }
 
+/* iPhone: o Safari dá zoom sozinho ao tocar em campo com letra menor que 16px, e o zoom
+   fica depois (a tela "não encaixa"). No celular, todo campo de digitação usa 16px.
+   Fora de @layer de propósito: assim vence o text-sm dos componentes. */
+@media (max-width: 639.98px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
 @media print {
   .nao-imprimir {
     display: none !important;
