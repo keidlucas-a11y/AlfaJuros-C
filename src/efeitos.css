@@ -346,6 +346,20 @@
   }
 }
 
+/* Seta do guia de instalação: pula apontando para o botão do navegador. */
+.apontar {
+  animation: apontar 1s ease-in-out infinite;
+}
+@keyframes apontar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

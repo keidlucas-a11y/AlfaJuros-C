@@ -65,3 +65,11 @@ export async function instalarAgora(): Promise<boolean> {
   const { outcome } = await atual.userChoice;
   return outcome === 'accepted';
 }
+
+/** No iPhone, só o Safari (e o Chrome do iPhone) mostram "Adicionar à Tela de Início". */
+export function navegadorIphone(): 'safari' | 'chrome' | 'outro' {
+  const ua = navigator.userAgent;
+  if (/CriOS/i.test(ua)) return 'chrome';
+  if (/FxiOS|EdgiOS|OPiOS|FBAN|FBAV|Instagram|Line\//i.test(ua)) return 'outro';
+  return 'safari';
+}

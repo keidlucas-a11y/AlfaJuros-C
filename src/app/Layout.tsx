@@ -10,7 +10,7 @@ import { AvisoAssinatura, SeloPlano } from '@/features/assinatura/paginas';
 import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
 import { GRUPO_ADMIN, NAVEGACAO, TODOS_ITENS } from './navegacao';
 import { useEhAdmin } from '@/features/admin/liberacoes';
-import { abertoComoApp, ehIphone, instalarAgora, usePodeInstalarDireto } from '@/lib/instalarApp';
+import { AvisoInstalarApp, useInstalarApp } from '@/features/instalacao/InstalarApp';
 
 const botaoIcone =
   'rounded-xl border border-borda bg-superficie p-2 text-texto-suave shadow-sm transition-all hover:border-marca/50 hover:text-marca active:scale-95';
@@ -38,38 +38,6 @@ function useSair() {
       await sair();
     }
   };
-}
-
-/** "Instalar app": instala direto onde o navegador deixa; no iPhone e nos demais, explica o passo a passo. */
-function useInstalarApp() {
-  const direto = usePodeInstalarDireto();
-  const confirmar = useConfirmar();
-  const disponivel = !abertoComoApp();
-  const instalar = async () => {
-    if (direto) {
-      await instalarAgora();
-      return;
-    }
-    await confirmar({
-      titulo: 'Instalar o AlfaJuros',
-      mensagem: ehIphone() ? (
-        <ol className="list-decimal space-y-1.5 pl-5 text-left">
-          <li>Abra este site no <b>Safari</b>.</li>
-          <li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li>
-          <li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li>
-        </ol>
-      ) : (
-        <ol className="list-decimal space-y-1.5 pl-5 text-left">
-          <li>Abra este site no <b>Chrome</b> (celular ou PC) ou no <b>Edge</b>.</li>
-          <li>Toque no menu <b>⋮</b> do navegador.</li>
-          <li>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li>
-        </ol>
-      ),
-      confirmar: 'Entendi',
-      cancelar: 'Fechar',
-    });
-  };
-  return { disponivel, instalar };
 }
 
 /** Avatar com iniciais + menu (perfil, assinatura, sair), como na versão antiga. */
@@ -157,6 +125,7 @@ function MenuPerfil() {
           </div>
         </div>
       )}
+      {app.guia}
     </div>
   );
 }
@@ -298,6 +267,7 @@ export function Layout() {
 
       <main id="conteudo" className="mx-auto w-full max-w-7xl px-3 pb-28 pt-5 sm:px-6 lg:pb-12 lg:pt-8">
         <AvisoAssinatura />
+        <AvisoInstalarApp />
         <div key={local.pathname} className="entrar-pagina">
           <Outlet />
         </div>
