@@ -28,6 +28,18 @@
   [headers.values]
     Cache-Control = "no-cache"
 
+# Service worker e manifest sempre na versão nova (senão o app instalado pode ficar preso numa versão velha).
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache"
+
 [[headers]]
   for = "/*"
   [headers.values]

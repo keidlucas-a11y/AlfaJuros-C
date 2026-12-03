@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Banknote, CalendarDays, CreditCard, HandCoins, Handshake, KeyRound, LogOut, Menu, Moon, Plus, ShoppingBag, Sun, UserCircle, UserPlus, X } from 'lucide-react';
+import { Banknote, CalendarDays, CreditCard, Download, HandCoins, Handshake, KeyRound, LogOut, Menu, Moon, Plus, ShoppingBag, Sun, UserCircle, UserPlus, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { aplicarTema, assinarTema, temaAtual } from '@/lib/preferencias';
 import { useConfirmar } from '@/components/ui/Feedback';
@@ -10,6 +10,7 @@ import { AvisoAssinatura, SeloPlano } from '@/features/assinatura/paginas';
 import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
 import { GRUPO_ADMIN, NAVEGACAO, TODOS_ITENS } from './navegacao';
 import { useEhAdmin } from '@/features/admin/liberacoes';
+import { abertoComoApp, ehIphone, instalarAgora, usePodeInstalarDireto } from '@/lib/instalarApp';
 
 const botaoIcone =
   'rounded-xl border border-borda bg-superficie p-2 text-texto-suave shadow-sm transition-all hover:border-marca/50 hover:text-marca active:scale-95';
@@ -39,6 +40,38 @@ function useSair() {
   };
 }
 
+/** "Instalar app": instala direto onde o navegador deixa; no iPhone e nos demais, explica o passo a passo. */
+function useInstalarApp() {
+  const direto = usePodeInstalarDireto();
+  const confirmar = useConfirmar();
+  const disponivel = !abertoComoApp();
+  const instalar = async () => {
+    if (direto) {
+      await instalarAgora();
+      return;
+    }
+    await confirmar({
+      titulo: 'Instalar o AlfaJuros',
+      mensagem: ehIphone() ? (
+        <ol className="list-decimal space-y-1.5 pl-5 text-left">
+          <li>Abra este site no <b>Safari</b>.</li>
+          <li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li>
+          <li>Escolha <b>Adicionar à Tela de Início</b> e toque em <b>Adicionar</b>.</li>
+        </ol>
+      ) : (
+        <ol className="list-decimal space-y-1.5 pl-5 text-left">
+          <li>Abra este site no <b>Chrome</b> (celular ou PC) ou no <b>Edge</b>.</li>
+          <li>Toque no menu <b>⋮</b> do navegador.</li>
+          <li>Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li>
+        </ol>
+      ),
+      confirmar: 'Entendi',
+      cancelar: 'Fechar',
+    });
+  };
+  return { disponivel, instalar };
+}
+
 /** Avatar com iniciais + menu (perfil, assinatura, sair), como na versão antiga. */
 function MenuPerfil() {
   const usuario = useUsuario();
@@ -64,6 +97,7 @@ function MenuPerfil() {
   }, [aberto]);
 
   const admin = useEhAdmin();
+  const app = useInstalarApp();
   const item = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium text-texto-suave hover:bg-superficie-2 hover:text-texto';
 
   return (
@@ -97,6 +131,18 @@ function MenuPerfil() {
               <Link to="/admin" className={cn(item, 'text-marca hover:text-marca')} onClick={() => setAberto(false)}>
                 <KeyRound className="size-4" aria-hidden /> Liberar acesso (admin)
               </Link>
+            )}
+            {app.disponivel && (
+              <button
+                type="button"
+                className={item}
+                onClick={() => {
+                  setAberto(false);
+                  void app.instalar();
+                }}
+              >
+                <Download className="size-4" aria-hidden /> Instalar app
+              </button>
             )}
             <button
               type="button"
