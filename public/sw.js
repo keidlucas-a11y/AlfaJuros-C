@@ -5,7 +5,7 @@
 const OFFLINE = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>AlfaJuros · sem internet</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#05080f;color:#e2e8f0;font-family:system-ui,sans-serif;text-align:center;padding:24px}
-h1{color:#c6ff3d;font-size:22px}button{margin-top:16px;background:#c6ff3d;color:#05080f;border:0;border-radius:12px;padding:12px 20px;font-weight:800;font-size:15px}</style></head>
+h1{color:#5b9aff;font-size:22px}button{margin-top:16px;background:#5b9aff;color:#05080f;border:0;border-radius:12px;padding:12px 20px;font-weight:800;font-size:15px}</style></head>
 <body><div><h1>Sem conexão</h1><p>O AlfaJuros precisa de internet para mostrar seus dados atualizados.</p>
 <button onclick="location.reload()">Tentar de novo</button></div></body></html>`;
 
