@@ -154,9 +154,32 @@ describe('tela do painel', () => {
     expect(screen.getByText(/2 pagamentos · recebido/)).toHaveTextContent('R$ 1.610,00');
   });
 
-  it('conta vazia mostra o primeiro passo', async () => {
+  it('conta vazia: guia de primeiros passos, começando pelo cliente', async () => {
     renderizarApp(rotas, '/');
-    expect(await screen.findByText('Tudo pronto para começar')).toBeInTheDocument();
+    const guia = within(await screen.findByRole('region', { name: 'Primeiros passos' }));
+    expect(guia.getByText('Comece em 3 passos')).toBeInTheDocument();
+    expect(guia.getByLabelText('0 de 3 passos concluídos')).toBeInTheDocument();
+    const passos = within(guia.getByRole('list', { name: 'Passos' })).getAllByRole('listitem');
+    expect(passos.map((p) => p.textContent)).toEqual([
+      expect.stringContaining('Passo 1: Cadastre seu primeiro cliente'),
+      expect.stringContaining('Passo 2: Lance o primeiro empréstimo'),
+      expect.stringContaining('Passo 3: Instale o app no celular'),
+    ]);
+    expect(guia.getByRole('link', { name: 'Cadastrar cliente' })).toHaveAttribute('href', '/clientes?novo=1');
+    expect(guia.getByRole('link', { name: 'Lançar empréstimo' })).toHaveAttribute('href', '/emprestimos/novo');
+    expect(guia.getByRole('button', { name: 'Instalar app' })).toBeInTheDocument();
+    expect(guia.getByRole('link', { name: 'Abrir o simulador' })).toHaveAttribute('href', '/simulador');
+    expect(guia.queryByRole('link', { name: /aporte/i })).not.toBeInTheDocument();
+  });
+
+  it('primeiros passos: cliente já cadastrado fica marcado como feito', async () => {
+    supabaseFalso.tabelas.linhas('clientes').push({ id: 'c1', owner_id: supabaseFalso.sessao!.user.id, nome: 'Ana' });
+    renderizarApp(rotas, '/');
+    const guia = within(await screen.findByRole('region', { name: 'Primeiros passos' }));
+    expect(await guia.findByLabelText('1 de 3 passos concluídos')).toBeInTheDocument();
+    expect(guia.getByText(/Feito:/).parentElement).toHaveTextContent('Cadastre seu primeiro cliente');
+    expect(guia.queryByRole('link', { name: 'Cadastrar cliente' })).not.toBeInTheDocument();
+    expect(guia.getByRole('link', { name: 'Lançar empréstimo' })).toBeInTheDocument();
   });
 
   it('mostra números, vencimento de hoje, atrasos e o gráfico com alternativa em tabela', async () => {

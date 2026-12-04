@@ -16,7 +16,7 @@ import {
   UserPlus,
   Wallet,
 } from 'lucide-react';
-import { Cartao, Esqueleto, EstadoErro, EstadoVazio, Etiqueta, IconeCor, Indicador, Rotulo, Valor, ValorAnimado } from '@/components/ui/Exibicao';
+import { Cartao, Esqueleto, EstadoErro, Etiqueta, IconeCor, Indicador, Rotulo, Valor, ValorAnimado } from '@/components/ui/Exibicao';
 import { cn } from '@/lib/cn';
 import { formatarDataBR, hoje } from '@/lib/datas';
 import { centavos, formatarBRL } from '@/lib/dinheiro';
@@ -32,6 +32,7 @@ import { usePagamentosTodos, useResumosEmprestimos } from '@/features/emprestimo
 import { nomeContrato } from '@/features/emprestimos/rotulos';
 import { CobrancasPainel } from './BlocoCobrancas';
 import { ExtratoLucro } from './ExtratoLucro';
+import { PrimeirosPassos } from './PrimeirosPassos';
 import { GraficoRecebido } from './GraficoRecebido';
 import { calcularIndicadores } from './indicadores';
 
@@ -187,20 +188,7 @@ export function PaginaPainel() {
           <Esqueleto className="h-72" />
         </div>
       ) : ind.contratosAtivos === 0 && ind.serie.every((m) => m.lucro + m.principal === 0) && ind.saldoCaixa === 0 ? (
-        <EstadoVazio
-          titulo="Tudo pronto para começar"
-          descricao="Lance seu dinheiro inicial no Caixa (aporte) e crie o primeiro empréstimo. O painel se preenche sozinho."
-          acao={
-            <div className="flex gap-4">
-              <Link to="/caixa" className="text-sm font-bold text-marca hover:underline">
-                Lançar aporte
-              </Link>
-              <Link to="/emprestimos/novo" className="text-sm font-bold text-marca hover:underline">
-                Novo empréstimo
-              </Link>
-            </div>
-          }
-        />
+        <PrimeirosPassos temEmprestimo={contratos.data!.length > 0} />
       ) : (
         <>
           {/* 3. Resumo financeiro */}
