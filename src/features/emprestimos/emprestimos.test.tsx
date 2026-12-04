@@ -214,6 +214,49 @@ describe('detalhe e pagamento', () => {
     await waitFor(() => expect(args).toMatchObject({ p_parcela_id: 'p1', p_modo: 'TOTAL', p_valor: 243000, p_forma: 'PIX', p_data: hoje() }));
   });
 
+  it('contrato com juros: não mostra o aviso de 0% de lucro', async () => {
+    renderizarApp(rotas, `/emprestimos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Receber' }));
+    const modal = within(await screen.findByRole('dialog', { name: /Receber parcela/ }));
+    expect(modal.getByRole('button', { name: /Confirmar/ })).toBeInTheDocument();
+    expect(modal.queryByRole('region', { name: 'Contrato com 0% de lucro' })).not.toBeInTheDocument();
+  });
+
+  it('contrato com 0%: chama atenção e deixa informar o lucro do empréstimo', async () => {
+    // R$ 1.350 a 0%: na verdade emprestou R$ 1.000 e o lucro é R$ 350.
+    Object.assign(supabaseFalso.tabelas.linhas('emprestimos')[0]!, { valor_principal: 135000, taxa_juros: 0, valor_juros: 0 });
+    Object.assign(supabaseFalso.tabelas.linhas('parcelas_situacao')[0]!, { valor_principal: 135000, valor_juros: 0 });
+    let args: Record<string, unknown> = {};
+    supabaseFalso.respostasRpc.definir_lucro_emprestimo = (a) => {
+      args = a;
+      return { data: { valor_principal: 100000, valor_juros: 35000, taxa_juros: 35, lucro_ja_recebido: 0 }, error: null };
+    };
+    renderizarApp(rotas, `/emprestimos/${ID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Receber' }));
+    const modal = within(await screen.findByRole('dialog', { name: /Receber parcela/ }));
+    const aviso = within(modal.getByRole('region', { name: 'Contrato com 0% de lucro' }));
+    expect(aviso.getByText('Atenção: este contrato está com 0% de lucro')).toBeInTheDocument();
+
+    await userEvent.click(aviso.getByRole('button', { name: 'Informar o lucro deste empréstimo' }));
+    const campo = aviso.getByLabelText(/Lucro total deste empréstimo/);
+
+    // Lucro igual ou maior que o total não pode.
+    await userEvent.type(campo, '135000');
+    expect(aviso.getByText(/precisa ser maior que zero e menor que R\$ 1\.350,00/)).toBeInTheDocument();
+    expect(aviso.getByRole('button', { name: 'Salvar lucro' })).toBeDisabled();
+
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '35000');
+    expect(aviso.getByText('R$ 1.000,00')).toBeInTheDocument();
+    expect(aviso.getByText(/R\$ 350,00 \(35/)).toBeInTheDocument();
+    await userEvent.click(aviso.getByRole('button', { name: 'Salvar lucro' }));
+
+    await waitFor(() => expect(args).toMatchObject({ p_emprestimo_id: ID, p_lucro: 35000, p_chave: expect.any(String) }));
+    expect(await modal.findByRole('status')).toHaveTextContent(/Lucro salvo: R\$ 350,00/);
+    // A baixa continua disponível normalmente.
+    expect(modal.getByRole('button', { name: /Confirmar R\$/ })).toBeEnabled();
+  });
+
   it('só os juros: mostra o novo vencimento (+1 mês sobre o vencimento atual)', async () => {
     renderizarApp(rotas, `/emprestimos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Receber' }));

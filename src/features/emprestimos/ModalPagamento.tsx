@@ -12,6 +12,7 @@ import { codigoDoErro, mensagemDeErro } from '@/lib/erros';
 import { formatarPercentual } from '@/lib/formatacao';
 import { calcularEncargos, calcularPagamento, ErroPagamento, valorDoModo, type ModoPagamento, type ResultadoPagamento } from '@/lib/juros';
 import { useRegistrarPagamento, type Emprestimo, type ResultadoPagamentoBanco } from './api';
+import { AvisoLucroZero } from './AvisoLucroZero';
 import { parcelaParaCalculo, regraDoContrato } from './conversao';
 import { FORMAS_PAGAMENTO, type FormaPagamento, type ParcelaSituacao } from './rotulos';
 
@@ -217,6 +218,8 @@ function Conteudo({
 
   return (
     <div className="flex flex-col gap-5">
+      <AvisoLucroZero contrato={contrato} />
+
       <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-superficie-2 p-4 text-sm sm:grid-cols-4">
         <div>
           <dt className="text-texto-suave">Saldo da parcela</dt>

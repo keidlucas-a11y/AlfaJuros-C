@@ -175,6 +175,20 @@ export function useEstornarPagamento() {
 
 const esquemaId = z.object({ emprestimo_id: z.string() });
 
+/** Contrato cadastrado com 0%: informa o lucro (o cliente continua pagando o mesmo total). */
+export function useDefinirLucro() {
+  const invalidar = useInvalidarFinanceiro();
+  return useMutation({
+    mutationFn: (args: ArgsRpc<'definir_lucro_emprestimo'>) =>
+      chamarRpc(
+        'definir_lucro_emprestimo',
+        args,
+        z.object({ valor_principal: z.number(), valor_juros: z.number(), taxa_juros: z.coerce.number(), lucro_ja_recebido: z.number() }).partial(),
+      ),
+    onSettled: () => invalidar(),
+  });
+}
+
 export function useOperacaoContrato<F extends 'baixar_perda' | 'excluir_emprestimo' | 'aprovar_emprestimo' | 'rejeitar_emprestimo'>(nome: F) {
   const invalidar = useInvalidarFinanceiro();
   return useMutation({
