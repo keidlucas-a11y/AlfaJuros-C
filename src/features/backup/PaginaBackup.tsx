@@ -12,6 +12,7 @@ import {
   History,
   RotateCcw,
   ShieldCheck,
+  Trash2,
   Upload,
   X,
 } from 'lucide-react';
@@ -38,6 +39,7 @@ import {
   resumoArquivo,
   resumoBackup,
   TABELAS,
+  zerarDadosNoServidor,
   type ArquivoBackup,
   type Tabela,
 } from './backup';
@@ -190,9 +192,39 @@ export function PaginaBackup() {
     }
   };
 
+  // --- Zerar dados ---
+  const [zerando, setZerando] = useState(false);
+  const [etapaZerar, setEtapaZerar] = useState<{ texto: string; valor: number } | null>(null);
+  const [zerado, setZerado] = useState<Record<string, number> | null>(null);
+
+  const fecharZerar = () => {
+    if (!etapaZerar) setZerando(false);
+  };
+
+  const zerar = async () => {
+    try {
+      // 1. Cópia de segurança de tudo, antes de apagar (se foi sem querer, dá para restaurar).
+      const atuais = await coletarDados((_, feitas) => setEtapaZerar({ texto: 'Salvando uma cópia de segurança…', valor: Math.round((feitas / TABELAS.length) * 60) }));
+      const agora = new Date();
+      baixarArquivo(nomeArquivo(agora, 'alfajuros-antes-de-zerar'), await gerarZip(atuais, agora));
+      // 2. Apaga no servidor (tudo ou nada).
+      setEtapaZerar({ texto: 'Apagando os dados…', valor: 80 });
+      const r = await zerarDadosNoServidor();
+      setEtapaZerar({ texto: 'Atualizando as telas…', valor: 95 });
+      await clienteQuery.invalidateQueries();
+      setZerado(r.apagado);
+      setZerando(false);
+      avisos.sucesso('Dados zerados. A conta está limpa e o próximo contrato será o nº 1.');
+    } catch (e) {
+      avisos.erro(mensagemDeErro(e));
+    } finally {
+      setEtapaZerar(null);
+    }
+  };
+
   return (
     <>
-      <CabecalhoPagina titulo="Backup" descricao="Guarde uma cópia de todos os seus dados e restaure quando precisar." />
+      <CabecalhoPagina titulo="Backup" descricao="Guarde uma cópia de todos os seus dados, restaure quando precisar ou zere a conta." />
 
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         {/* Fazer backup */}
@@ -399,6 +431,66 @@ export function PaginaBackup() {
           <p className="text-texto-suave">Faça backup toda semana. Só dá para restaurar um backup desta mesma conta.</p>
         </Cartao>
       </div>
+
+      {/* Zerar dados */}
+      <Cartao className="mt-5 flex flex-col gap-4 border-perigo/40">
+        <div className="flex flex-wrap items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-perigo/30 bg-perigo-suave text-perigo">
+            <Trash2 className="size-5" aria-hidden />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-black">Zerar dados</h2>
+            <p className="text-sm text-texto-suave">
+              Apaga clientes, contratos, pagamentos, caixa, brique e cobranças, e deixa a conta limpa para começar do zero. Antes, o sistema baixa um backup automático.
+            </p>
+          </div>
+          <Botao variante="perigo" icone={<Trash2 className="size-4" />} onClick={() => setZerando(true)} disabled={andamento !== null || etapa !== null}>
+            Zerar todos os dados
+          </Botao>
+        </div>
+        {zerado && (
+          <div className="surgir rounded-xl border border-borda bg-superficie-2 px-3 py-2.5 text-sm" role="status">
+            <p className="flex items-center gap-2 font-bold">
+              <CheckCircle2 className="size-4 text-sucesso" aria-hidden /> Dados zerados
+            </p>
+            <p className="mt-1 text-texto-suave">
+              Foram apagados {zerado.clientes ?? 0} cliente(s), {zerado.emprestimos ?? 0} contrato(s) e {zerado.pagamentos ?? 0} pagamento(s). A cópia de antes foi baixada como
+              "alfajuros-antes-de-zerar-….zip": para desfazer, é só restaurar esse arquivo acima.
+            </p>
+          </div>
+        )}
+      </Cartao>
+
+      <Modal
+        aberto={zerando}
+        aoFechar={fecharZerar}
+        bloqueado={etapaZerar !== null}
+        titulo="Zerar todos os dados?"
+        descricao="Tem certeza? Esta ação apaga a operação inteira da conta."
+        rodape={
+          <>
+            <Botao variante="secundario" disabled={etapaZerar !== null} onClick={fecharZerar}>
+              NÃO
+            </Botao>
+            <Botao variante="perigo" icone={<Trash2 className="size-4" />} carregando={etapaZerar !== null} onClick={zerar}>
+              SIM, zerar tudo
+            </Botao>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-4 text-sm">
+          <div>
+            <p className="font-bold text-perigo">Vai ser apagado:</p>
+            <p className="text-texto-suave">clientes, contratos e parcelas, acordos, pagamentos e recibos, lançamentos do caixa, brique e histórico de cobranças.</p>
+          </div>
+          <div>
+            <p className="font-bold">Continua como está:</p>
+            <p className="text-texto-suave">sua conta e assinatura, as configurações (empresa, PIX, padrões), os modelos de mensagem e o histórico de auditoria.</p>
+          </div>
+          <p className="text-texto-suave">A numeração recomeça: o próximo contrato será o nº 1. Antes de apagar, um backup é baixado no aparelho.</p>
+          {etapaZerar && <BarraProgresso rotulo="Progresso" texto={etapaZerar.texto} valor={etapaZerar.valor} />}
+        </div>
+      </Modal>
 
       <Modal
         aberto={confirmando}

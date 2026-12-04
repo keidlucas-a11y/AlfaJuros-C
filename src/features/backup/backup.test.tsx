@@ -135,3 +135,50 @@ describe('restaurar pela tela', () => {
     expect(screen.queryByRole('button', { name: 'Restaurar este backup' })).not.toBeInTheDocument();
   });
 });
+
+describe('zerar dados pela tela', () => {
+  beforeEach(() => {
+    supabaseFalso.reiniciar();
+    supabaseFalso.sessao = sessaoFalsa();
+    supabaseFalso.tabelas.linhas('clientes').push({ id: 'c1', nome: 'Ana' });
+    URL.createObjectURL = vi.fn(() => 'blob:teste');
+    URL.revokeObjectURL = vi.fn();
+  });
+
+  it('NÃO fecha sem apagar nada', async () => {
+    const rpc = vi.fn(() => ({ data: { apagado: {} }, error: null }));
+    supabaseFalso.respostasRpc.resetar_dados = rpc;
+    renderizarApp(rotas, '/backup');
+    await userEvent.click(await screen.findByRole('button', { name: 'Zerar todos os dados' }));
+    expect(screen.getByRole('dialog', { name: 'Zerar todos os dados?' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'NÃO' }));
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'SIM, zerar tudo' })).not.toBeInTheDocument());
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('SIM baixa a cópia de segurança, zera no servidor e mostra o resultado', async () => {
+    const clique = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const rpc = vi.fn((_args: Record<string, unknown>) => ({ data: { apagado: { clientes: 3, emprestimos: 5, pagamentos: 12 } }, error: null }));
+    supabaseFalso.respostasRpc.resetar_dados = rpc;
+    renderizarApp(rotas, '/backup');
+    await userEvent.click(await screen.findByRole('button', { name: 'Zerar todos os dados' }));
+    await userEvent.click(screen.getByRole('button', { name: 'SIM, zerar tudo' }));
+
+    expect(await screen.findByText(/Foram apagados 3 cliente\(s\), 5 contrato\(s\) e 12 pagamento\(s\)/)).toBeInTheDocument();
+    expect(clique).toHaveBeenCalledTimes(1); // backup automático antes de apagar
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc.mock.calls[0]![0]).toHaveProperty('p_chave');
+    clique.mockRestore();
+  });
+
+  it('erro no servidor: avisa e não mostra como zerado', async () => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    supabaseFalso.respostasRpc.resetar_dados = () => ({ data: null, error: { message: 'falhou', code: 'P0001', details: '', hint: '' } });
+    renderizarApp(rotas, '/backup');
+    await userEvent.click(await screen.findByRole('button', { name: 'Zerar todos os dados' }));
+    await userEvent.click(screen.getByRole('button', { name: 'SIM, zerar tudo' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'SIM, zerar tudo' })).toBeEnabled());
+    expect(screen.queryByText('Dados zerados')).not.toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+});

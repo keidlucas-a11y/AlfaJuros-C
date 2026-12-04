@@ -271,3 +271,8 @@ export function restaurarNoServidor(d: DadosBackup): Promise<{ restaurado: Recor
   const p_dados = Object.fromEntries(TABELAS_RESTAURADAS.map((t) => [t, d[t]])) as unknown as Json;
   return chamarRpc('restaurar_backup', { p_chave: crypto.randomUUID(), p_dados }, z.object({ restaurado: z.record(z.string(), z.number()) }));
 }
+
+/** Apaga clientes, contratos, pagamentos, caixa, brique e cobranças da conta (no servidor, tudo ou nada). */
+export function zerarDadosNoServidor(): Promise<{ apagado: Record<string, number> }> {
+  return chamarRpc('resetar_dados', { p_chave: crypto.randomUUID() }, z.object({ apagado: z.record(z.string(), z.number()) }));
+}
