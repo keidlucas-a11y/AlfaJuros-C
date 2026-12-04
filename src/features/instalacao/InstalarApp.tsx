@@ -30,7 +30,7 @@ function BarraSafari() {
         <ChevronLeft className="size-4" />
       </span>
       <span className="flex h-8 min-w-0 flex-1 items-center justify-center truncate rounded-full bg-white/10 px-3 text-xs">
-        alfajurosc.netlify.app
+        alfajuros.com
       </span>
       <span className="relative grid size-8 place-items-center rounded-full bg-marca text-sobre-marca">
         <Ellipsis className="size-4" />
