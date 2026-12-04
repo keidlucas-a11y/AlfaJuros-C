@@ -82,3 +82,15 @@ describe('webhook da Cakto', () => {
     expect(segredosIguais('', '')).toBe(false);
   });
 });
+
+describe('arquivo único para colar no painel do Supabase', () => {
+  it('está em dia com index.ts + processar.ts (rode: node scripts/gerar-webhook-painel.ts)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { montarWebhookPainel, DESTINO } = await import('../../scripts/gerar-webhook-painel.ts');
+    const gerado = readFileSync(DESTINO, 'utf8');
+    expect(gerado).toBe(montarWebhookPainel());
+    expect(gerado).not.toContain("from './processar.ts'");
+    expect(gerado).toContain('Deno.serve(');
+    expect(gerado).toContain('export async function tratarWebhookCakto');
+  });
+});

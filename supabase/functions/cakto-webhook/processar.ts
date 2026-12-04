@@ -8,9 +8,11 @@
  *   400  corpo inválido
  *   401  segredo ausente ou errado
  *   405  método diferente de POST
- *   422  evento recebido mas não aplicável (ex.: plano desconhecido) — a Cakto reenvia;
- *        depois de corrigir o cadastro do plano, o reenvio é aplicado
- *   500  falha do servidor (a Cakto reenvia)
+ *   422  evento recebido mas não aplicável (ex.: plano desconhecido): fica guardado com o erro;
+ *        depois de corrigir o cadastro do plano, use "Reenviar evento" no painel da Cakto
+ *   500  falha do servidor
+ * A Cakto só reenvia sozinha em erro de rede/tempo esgotado (8 s); resposta não-2xx
+ * aparece como falha no histórico do webhook e pode ser reenviada à mão.
  */
 
 export interface DependenciasWebhook {

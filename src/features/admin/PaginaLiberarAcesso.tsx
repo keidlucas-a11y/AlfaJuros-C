@@ -8,7 +8,7 @@ import { Tabela, type Coluna } from '@/components/ui/Tabela';
 import { formatarDataHoraBR } from '@/lib/datas';
 import { centavos, formatarBRL, type Centavos } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
-import { OFERTA } from '@/features/assinatura/planos';
+import { planoPorId } from '@/features/assinatura/planos';
 import {
   ROTULO_TEMPO, TEMPOS_ACESSO, situacaoDaLiberacao, useCancelarLiberacao, useEhAdmin, useLiberacoes, useLiberarAcesso,
   type Liberacao, type PlanoLiberacao,
@@ -26,8 +26,8 @@ function FormularioLiberar() {
   const avisos = useAvisos();
   const liberar = useLiberarAcesso();
   const [email, setEmail] = useState('');
-  const [plano, setPlano] = useState<PlanoLiberacao>(OFERTA.plano);
-  const [valor, setValor] = useState<Centavos | null>(OFERTA.preco);
+  const [plano, setPlano] = useState<PlanoLiberacao>('ANUAL');
+  const [valor, setValor] = useState<Centavos | null>(planoPorId('ANUAL').preco);
   const [observacao, setObservacao] = useState('');
   const [erroEmail, setErroEmail] = useState<string>();
 
@@ -81,7 +81,11 @@ function FormularioLiberar() {
           <CampoSelecao
             rotulo="Tempo de acesso"
             value={plano}
-            onChange={(e) => setPlano(e.target.value as PlanoLiberacao)}
+            onChange={(e) => {
+              const novo = e.target.value as PlanoLiberacao;
+              setPlano(novo);
+              setValor(planoPorId(novo).preco);
+            }}
             opcoes={TEMPOS_ACESSO}
           />
           <CampoMoeda rotulo="Valor recebido" valor={valor} aoMudar={setValor} />
@@ -227,7 +231,7 @@ function ListaLiberacoes() {
 /** Texto pronto para mandar no WhatsApp depois de liberar. */
 function MensagemPronta() {
   const avisos = useAvisos();
-  const texto = `Pagamento confirmado! ✅\n\n1. Acesse ${window.location.origin}/cadastro\n2. Crie sua conta com o MESMO e-mail que você me passou\n3. Confirme o e-mail que vai chegar\n\nPronto, seu acesso de ${OFERTA.tempo} já vai estar liberado. Qualquer dúvida, me chama aqui.`;
+  const texto = `Pagamento confirmado! ✅\n\n1. Acesse ${window.location.origin}/cadastro\n2. Crie sua conta com o MESMO e-mail que você me passou\n3. Confirme o e-mail que vai chegar\n\nPronto, seu acesso já vai estar liberado. Qualquer dúvida, me chama aqui.`;
   return (
     <Cartao className="flex flex-col gap-3">
       <div className="flex items-center gap-3">
@@ -264,7 +268,7 @@ export function PaginaLiberarAcesso() {
   }
   return (
     <>
-      <CabecalhoPagina titulo="Liberar acesso" descricao={`Vendas por Pix no X1 · ${formatarBRL(OFERTA.preco)} por ${OFERTA.tempo}`} />
+      <CabecalhoPagina titulo="Liberar acesso" descricao="Vendas por Pix no X1: o acesso é liberado pelo e-mail do comprador" />
       <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
         <div className="flex flex-col gap-6">
           <FormularioLiberar />

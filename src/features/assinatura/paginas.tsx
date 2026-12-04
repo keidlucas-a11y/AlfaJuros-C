@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
-import { Check, Crown, Infinity as InfinityIcon, Lock, MessageCircle, RefreshCw, ShieldCheck } from 'lucide-react';
+import { Check, CreditCard, Crown, Infinity as InfinityIcon, Lock, MessageCircle, QrCode, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CabecalhoPagina, Cartao, Esqueleto, EstadoErro, Etiqueta } from '@/components/ui/Exibicao';
 import { cn } from '@/lib/cn';
@@ -8,7 +8,7 @@ import { formatarBRL } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
 import { sair, useUsuario } from '@/features/auth/sessao';
 import { diasRestantes, useSituacaoAcesso, type SituacaoAcesso } from './acesso';
-import { linkWhatsappVendas, NOME_PLANO, OFERTA } from './planos';
+import { linkCheckout, linkWhatsappVendas, NOME_PLANO, PLANOS, type DetalhesPlano } from './planos';
 
 const RECURSOS = [
   'Clientes, empréstimos e acordos ilimitados',
@@ -16,6 +16,11 @@ const RECURSOS = [
   'Caixa, brique, relatórios e backup',
   'Seus dados protegidos e só seus',
 ];
+
+function nomeDoUsuario(u: { user_metadata?: Record<string, unknown> }): string | undefined {
+  const nome = u.user_metadata?.nome ?? u.user_metadata?.full_name;
+  return typeof nome === 'string' && nome.trim() ? nome : undefined;
+}
 
 function plural(n: number, singular: string, pluralTexto: string) {
   return `${n} ${n === 1 ? singular : pluralTexto}`;
@@ -46,25 +51,63 @@ export function descreverSituacao(s: SituacaoAcesso): string {
   }
 }
 
-const PASSOS = ['Chame no WhatsApp', 'Pague o Pix', 'O acesso é liberado nesta conta'];
-
-/** Venda pelo X1: preço único por Pix e botão para o WhatsApp de vendas. */
-function CartaoOferta({ email }: { email?: string }) {
-  const link = linkWhatsappVendas(email);
+/** Um plano: preço e botão que abre o checkout da Cakto (Pix ou cartão) já com o e-mail da conta. */
+function CartaoPlano({ plano, link }: { plano: DetalhesPlano; link: string }) {
+  const destaque = Boolean(plano.destaque);
   return (
-    <Cartao className="relative mx-auto flex max-w-xl flex-col gap-5 border-marca ring-2 ring-marca/30">
-      <span className="absolute -top-3 left-5">
-        <Etiqueta tom="marca">Pagamento único</Etiqueta>
-      </span>
+    <Cartao
+      aria-label={`Plano ${plano.nome}`}
+      className={cn('relative flex flex-col gap-4', destaque && 'border-marca ring-2 ring-marca/30')}
+    >
+      {plano.destaque && (
+        <span className="absolute -top-3 left-5">
+          <Etiqueta tom="marca">{plano.destaque}</Etiqueta>
+        </span>
+      )}
       <div>
-        <p className="font-semibold">Acesso completo ao AlfaJuros</p>
+        <p className="font-semibold">{plano.nome}</p>
         <p className="mt-1">
-          <span className="valor text-4xl font-extrabold">{formatarBRL(OFERTA.preco)}</span>{' '}
-          <span className="text-sm text-texto-suave">por {OFERTA.tempo} · no Pix</span>
+          <span className="valor text-3xl font-extrabold">{formatarBRL(plano.preco)}</span>{' '}
+          <span className="text-sm text-texto-suave">{plano.periodo}</span>
         </p>
-        <p className="mt-1 text-xs text-texto-suave">Sem mensalidade e sem renovação automática.</p>
+        {plano.observacao && <p className="mt-1 text-xs text-texto-suave">{plano.observacao}</p>}
       </div>
-      <ul className="flex flex-col gap-2 text-sm">
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cn(
+          'mt-auto inline-flex h-12 items-center justify-center gap-2 rounded-xl text-base font-semibold transition-colors',
+          destaque ? 'reflexo bg-marca text-sobre-marca hover:bg-marca-forte' : 'border border-marca/60 text-marca hover:bg-marca-suave',
+        )}
+      >
+        <QrCode className="size-5" aria-hidden />
+        Pagar com Pix
+      </a>
+      <a
+        href={link}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="-mt-2 inline-flex items-center justify-center gap-1.5 text-sm font-medium text-texto-suave hover:text-texto hover:underline"
+      >
+        <CreditCard className="size-4" aria-hidden />
+        ou no cartão
+      </a>
+    </Cartao>
+  );
+}
+
+/** Os 3 planos lado a lado + o que vem incluso + como funciona o pagamento. */
+function EscolhaDePlano({ email, nome, usuarioId }: { email?: string; nome?: string; usuarioId: string }) {
+  const whatsapp = linkWhatsappVendas(email);
+  return (
+    <section aria-label="Planos" className="flex flex-col gap-5">
+      <div className="grid gap-5 pt-2 md:grid-cols-3">
+        {PLANOS.map((p) => (
+          <CartaoPlano key={p.plano} plano={p} link={linkCheckout(p, { email, nome, usuarioId })} />
+        ))}
+      </div>
+      <ul className="grid gap-2 text-sm sm:grid-cols-2">
         {RECURSOS.map((r) => (
           <li key={r} className="flex gap-2">
             <Check className="mt-0.5 size-4 shrink-0 text-sucesso" aria-hidden />
@@ -72,31 +115,27 @@ function CartaoOferta({ email }: { email?: string }) {
           </li>
         ))}
       </ul>
-      <ol className="grid gap-2 sm:grid-cols-3" aria-label="Como renovar">
-        {PASSOS.map((p, i) => (
-          <li key={p} className="flex items-center gap-2 rounded-xl border border-borda bg-superficie-2 px-3 py-2 text-xs font-semibold">
-            <span className="grid size-5 shrink-0 place-items-center rounded-full bg-marca text-[10px] font-extrabold text-sobre-marca">{i + 1}</span>
-            {p}
-          </li>
-        ))}
-      </ol>
-      {link ? (
+      <div className="rounded-2xl border border-borda bg-superficie-2 px-4 py-3 text-sm">
+        <p className="font-semibold">Como funciona</p>
+        <p className="mt-1 text-texto-suave">
+          O pagamento abre na Cakto, com segurança. No <strong className="text-texto">Pix</strong> o acesso é liberado assim que
+          você paga; no <strong className="text-texto">cartão</strong>, assim que for aprovado. Esta tela destrava sozinha. Se
+          não destravar, toque em &quot;Já paguei, verificar&quot;.
+        </p>
+        {email && <p className="mt-1 text-xs text-texto-suave">Use o e-mail desta conta: {email}.</p>}
+      </div>
+      {whatsapp && (
         <a
-          href={link}
+          href={whatsapp}
           target="_blank"
           rel="noopener noreferrer"
-          className="reflexo inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-marca text-base font-semibold text-sobre-marca transition-colors hover:bg-marca-forte"
+          className="inline-flex items-center justify-center gap-2 self-center text-sm font-medium text-texto-suave hover:text-texto hover:underline"
         >
-          <MessageCircle className="size-5" aria-hidden />
-          Renovar pelo WhatsApp
+          <MessageCircle className="size-4" aria-hidden />
+          Dúvidas? Fale com a gente no WhatsApp
         </a>
-      ) : (
-        <p className="rounded-xl bg-superficie-2 px-4 py-3 text-center text-sm font-medium">Para renovar, fale com quem te vendeu o acesso.</p>
       )}
-      <p className="text-center text-xs text-texto-suave">
-        Use o e-mail desta conta{email ? ` (${email})` : ""}. Depois de liberado, toque em &quot;Já paguei, verificar&quot;.
-      </p>
-    </Cartao>
+    </section>
   );
 }
 
@@ -110,8 +149,8 @@ export function PaginaAssinatura({ bloqueado = false }: { bloqueado?: boolean })
         titulo={bloqueado ? 'Seu acesso está pausado' : 'Assinatura'}
         descricao={
           bloqueado
-            ? 'Seus dados continuam guardados e seguros. Renove para voltar a registrar operações.'
-            : 'Acompanhe seu plano e renove quando quiser.'
+            ? 'Seus dados continuam guardados e seguros. Escolha um plano para voltar a usar o sistema.'
+            : 'Acompanhe seu plano, renove ou troque quando quiser.'
         }
       />
 
@@ -143,7 +182,9 @@ export function PaginaAssinatura({ bloqueado = false }: { bloqueado?: boolean })
         )}
       </Cartao>
 
-      {situacao.data?.motivo !== 'VITALICIA' && <CartaoOferta email={usuario.email} />}
+      {situacao.data && situacao.data.motivo !== 'VITALICIA' && (
+        <EscolhaDePlano email={usuario.email} nome={nomeDoUsuario(usuario)} usuarioId={usuario.id} />
+      )}
 
       {bloqueado && (
         <div className="mt-8 text-center">

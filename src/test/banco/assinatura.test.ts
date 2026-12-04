@@ -166,6 +166,77 @@ describe('webhook da Cakto', () => {
     expect(await situacao(u)).toMatchObject({ motivo: 'TESTE' });
   });
 
+  it('assinatura nova: purchase_approved + subscription_created do MESMO pedido somam só 1 mês', async () => {
+    const email = novoEmail();
+    const u = await b.criarUsuario(email);
+    await expirarTeste(u);
+    await webhook(compra(email, { pedido: 'ped-mensal-1' }));
+    const r2 = await webhook(compra(email, { pedido: 'ped-mensal-1', evento: 'subscription_created' }));
+    expect(r2).toMatchObject({ ok: true, resultado: 'MESMO_PEDIDO' });
+    const dias = (Date.parse(String((await situacao(u)).termina_em)) - Date.now()) / 86_400_000;
+    expect(dias).toBeGreaterThan(27);
+    expect(dias).toBeLessThan(32);
+  });
+
+  it('formato real da Cakto (webhook V2, data em lista, pago no Pix) com o link do app (sck)', async () => {
+    const email = novoEmail();
+    const u = await b.criarUsuario(email);
+    await expirarTeste(u);
+    const r = await webhook({
+      secret: 'x',
+      event: 'purchase_approved',
+      data: [{
+        id: 'ped-pix-anual', refId: 'ABC123', status: 'paid', paymentMethod: 'pix', amount: 97,
+        customer: { name: 'Fulano', email: email.toUpperCase() },
+        product: { id: 'prod-uuid', short_id: 'xyz', name: 'AlfaJuros | Plano Anual KS' },
+        offer: { id: 'fvrdvxb', name: 'Plano Anual', price: 97 },
+        checkoutUrl: 'https://pay.cakto.com.br/fvrdvxb_1132529', sck: u, subscription: null,
+      }],
+    });
+    expect(r).toMatchObject({ ok: true, resultado: 'ATIVADA_ANUAL' });
+    expect(await situacao(u)).toMatchObject({ tem_acesso: true, motivo: 'ATIVA', plano: 'ANUAL' });
+  });
+
+  it('comprador digitou outro e-mail na Cakto: o link do app (sck) libera a conta certa', async () => {
+    const u = await b.criarUsuario(novoEmail());
+    await expirarTeste(u);
+    const r = await webhook(compra('outro-email-sem-conta@gmail.com', { sck: u, produto: 't6dv94b' }));
+    expect(r).toMatchObject({ ok: true, resultado: 'ATIVADA_VITALICIO' });
+    expect(await situacao(u)).toMatchObject({ tem_acesso: true, motivo: 'VITALICIA' });
+  });
+
+  it('assinatura atrasada (subscription_late) e depois paga volta ao normal', async () => {
+    const email = novoEmail();
+    const u = await b.criarUsuario(email);
+    await webhook(compra(email, { pedido: 'ped-a' }));
+    const fim1 = Date.parse(String((await situacao(u)).termina_em));
+    await webhook({ event: 'subscription_late', data: { id: 'ped-b', status: 'waiting_payment', customer: { email } } });
+    expect(await situacao(u)).toMatchObject({ tem_acesso: true, motivo: 'PAGAMENTO_ATRASADO' });
+    await webhook(compra(email, { pedido: 'ped-b', evento: 'subscription_renewed' }));
+    const s = await situacao(u);
+    expect(s).toMatchObject({ tem_acesso: true, motivo: 'ATIVA' });
+    expect((Date.parse(String(s.termina_em)) - fim1) / 86_400_000).toBeGreaterThan(27);
+  });
+
+  it('cartão recusado numa compra nova não mexe em quem já está ativo', async () => {
+    const email = novoEmail();
+    const u = await b.criarUsuario(email);
+    await webhook(compra(email));
+    await webhook({ event: 'purchase_refused', data: { id: 'ped-recusado', status: 'refused', customer: { email }, offer: { id: 'fvrdvxb' } } });
+    expect(await situacao(u)).toMatchObject({ tem_acesso: true, motivo: 'ATIVA', plano: 'MENSAL' });
+  });
+
+  it('vitalício reembolsado e depois mensal: vira mensal (não volta a ser vitalício)', async () => {
+    const email = novoEmail();
+    const u = await b.criarUsuario(email);
+    await webhook(compra(email, { produto: 't6dv94b', pedido: 'ped-vit-2' }));
+    await webhook({ event: 'refund', data: { id: 'ped-vit-2', status: 'refunded', customer: { email } } });
+    await webhook(compra(email, { pedido: 'ped-mensal-2' }));
+    const s = await situacao(u);
+    expect(s).toMatchObject({ tem_acesso: true, motivo: 'ATIVA', plano: 'MENSAL' });
+    expect(s.termina_em).not.toBeNull();
+  });
+
   it('o app (authenticated) não consegue chamar o webhook nem ler eventos', async () => {
     const u = await b.criarUsuario(novoEmail());
     await expect(b.consultar(u, "SELECT public.processar_evento_cakto('{}'::jsonb)")).rejects.toThrow(/permission denied/);

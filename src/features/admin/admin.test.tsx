@@ -31,7 +31,7 @@ describe('liberar acesso (admin)', () => {
     expect(within(menu).queryByRole('link', { name: 'Liberar acesso' })).not.toBeInTheDocument();
   });
 
-  it('admin libera pelo e-mail com R$ 37,00 e 12 meses já preenchidos', async () => {
+  it('admin libera pelo e-mail com o Anual (R$ 97,00) já preenchido', async () => {
     supabaseFalso.sessao = sessaoFalsa();
     supabaseFalso.respostasRpc.eh_admin = () => ({ data: true, error: null });
     supabaseFalso.respostasRpc.admin_listar_liberacoes = () => ({ data: [liberacao], error: null });
@@ -58,7 +58,7 @@ describe('liberar acesso (admin)', () => {
     await userEvent.type(within(form).getByLabelText(/E-mail do comprador/), ' Bruno@Gmail.com ');
     await userEvent.click(within(form).getByRole('button', { name: /Liberar acesso/ }));
     await waitFor(() => expect(liberar).toHaveBeenCalledTimes(1));
-    expect(liberar.mock.calls[0]![0]).toMatchObject({ p_email: 'bruno@gmail.com', p_plano: 'ANUAL', p_valor: 3700 });
+    expect(liberar.mock.calls[0]![0]).toMatchObject({ p_email: 'bruno@gmail.com', p_plano: 'ANUAL', p_valor: 9700 });
     expect(await screen.findByText(/Quando bruno@gmail.com criar a conta/)).toBeInTheDocument();
   });
 });

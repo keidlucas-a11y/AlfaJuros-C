@@ -4,8 +4,8 @@ import { cn } from '@/lib/cn';
 import { formatarBRL, type Centavos } from '@/lib/dinheiro';
 import { Botao } from './Botao';
 
-export function Cartao({ className, children, style }: { className?: string; children: ReactNode; style?: CSSProperties }) {
-  return <section style={style} className={cn('vidro rounded-2xl border border-borda bg-superficie p-4 shadow-cartao sm:p-5', className)}>{children}</section>;
+export function Cartao({ className, children, style, 'aria-label': rotulo }: { className?: string; children: ReactNode; style?: CSSProperties; 'aria-label'?: string }) {
+  return <section aria-label={rotulo} style={style} className={cn('vidro rounded-2xl border border-borda bg-superficie p-4 shadow-cartao sm:p-5', className)}>{children}</section>;
 }
 
 type TomEtiqueta = 'neutro' | 'marca' | 'sucesso' | 'alerta' | 'perigo';

@@ -12,33 +12,36 @@ export interface DetalhesPlano {
   checkout: string;
 }
 
-/** Os mesmos três planos e links de checkout da Cakto do sistema anterior. */
+/** Planos à venda (preços iguais aos das ofertas na Cakto). Pix ou cartão no checkout da Cakto. */
 export const PLANOS: readonly DetalhesPlano[] = [
   {
     plano: 'MENSAL',
     nome: 'Mensal',
-    preco: centavos(2990),
+    preco: centavos(1990),
     periodo: '/mês',
+    observacao: 'Renova todo mês. Cancele quando quiser.',
     checkout: 'https://pay.cakto.com.br/m2xgmyr_1132544',
   },
   {
     plano: 'ANUAL',
     nome: 'Anual',
-    preco: centavos(29990),
+    preco: centavos(9700),
     periodo: '/ano',
-    destaque: 'Mais econômico',
-    observacao: 'Equivale a R$ 24,99/mês — economia de R$ 58,90 no ano.',
+    destaque: 'Mais escolhido',
+    observacao: 'Sai por R$ 8,08/mês: economia de R$ 141,80 no ano.',
     checkout: 'https://pay.cakto.com.br/fvrdvxb_1132529',
   },
   {
     plano: 'VITALICIO',
     nome: 'Vitalício',
-    preco: centavos(59990),
+    preco: centavos(19700),
     periodo: 'pagamento único',
-    observacao: 'Sem mensalidade e sem renovação.',
+    observacao: 'Paga uma vez e usa para sempre.',
     checkout: 'https://pay.cakto.com.br/t6dv94b_1132551',
   },
 ];
+
+export const planoPorId = (plano: Plano): DetalhesPlano => PLANOS.find((p) => p.plano === plano)!;
 
 export const NOME_PLANO: Record<Plano, string> = { MENSAL: 'Mensal', ANUAL: 'Anual', VITALICIO: 'Vitalício' };
 
@@ -55,11 +58,8 @@ export function linkCheckout(plano: DetalhesPlano, dados: { email?: string; nome
 }
 
 // ---------------------------------------------------------------------------
-// Venda pelo X1 no WhatsApp (Pix direto). O acesso é liberado à mão na tela
-// "Liberar acesso" (só o administrador vê). A Cakto fica para quando escalar.
-
-/** Oferta mostrada quando o acesso vence (e valor/tempo sugeridos na liberação). */
-export const OFERTA = { preco: centavos(3700), plano: 'ANUAL' as Plano, tempo: '12 meses' } as const;
+// Venda pelo X1 no WhatsApp: além do checkout, o administrador pode liberar à mão
+// na tela "Liberar acesso" (Pix recebido direto).
 
 /** WhatsApp de vendas: DDI + DDD + número, só dígitos (ex.: 5511999999999). Vazio = sem botão. */
 export const WHATSAPP_VENDAS = '5511967126376';

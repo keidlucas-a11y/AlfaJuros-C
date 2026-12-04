@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderizarApp, sessaoFalsa, supabaseFalso } from '@/test/supabaseFalso';
 import { rotas } from './App';
@@ -67,18 +67,42 @@ describe('assinatura', () => {
     expect(await screen.findByRole('link', { name: 'Teste grátis: 3 dias restantes.' })).toBeInTheDocument();
   });
 
-  it('sem acesso: qualquer tela mostra a oferta de renovação por Pix (X1)', async () => {
+  it('teste expirado: qualquer tela vira a tela de pagamento com os 3 planos (Pix ou cartão na Cakto)', async () => {
     supabaseFalso.sessao = sessaoFalsa();
     supabaseFalso.situacao = { tem_acesso: false, motivo: 'TESTE_EXPIRADO', status: 'TESTE', plano: null, termina_em: '2026-01-01T00:00:00Z' };
     renderizarApp(rotas, '/emprestimos');
     expect(await screen.findByRole('heading', { name: 'Seu acesso está pausado' })).toBeInTheDocument();
     expect(screen.getByText('Seu teste grátis terminou.')).toBeInTheDocument();
-    expect(screen.getByText('R$ 37,00')).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: 'Como renovar' })).toBeInTheDocument();
-    const whatsapp = new URL(screen.getByRole('link', { name: /Renovar pelo WhatsApp/ }).getAttribute('href')!);
-    expect(whatsapp.origin + whatsapp.pathname).toBe('https://wa.me/5511967126376');
-    expect(whatsapp.searchParams.get('text')).toContain('dono@teste.com');
-    expect(screen.queryByRole('link', { name: /Assinar/ })).not.toBeInTheDocument();
+
+    const precos = { Mensal: ['R$ 19,90', 'm2xgmyr_1132544'], Anual: ['R$ 97,00', 'fvrdvxb_1132529'], Vitalício: ['R$ 197,00', 't6dv94b_1132551'] };
+    for (const [nome, [preco, oferta]] of Object.entries(precos)) {
+      const cartao = within(screen.getByRole('region', { name: `Plano ${nome}` }));
+      expect(cartao.getByText(preco!)).toBeInTheDocument();
+      const pix = new URL(cartao.getByRole('link', { name: /Pagar com Pix/ }).getAttribute('href')!);
+      expect(pix.origin + pix.pathname).toBe(`https://pay.cakto.com.br/${oferta}`);
+      // Link já sai com o e-mail e o id da conta: o webhook libera a conta certa.
+      expect(pix.searchParams.get('email')).toBe('dono@teste.com');
+      expect(pix.searchParams.get('sck')).toBe(supabaseFalso.sessao!.user.id);
+      expect(cartao.getByRole('link', { name: /ou no cartão/ })).toHaveAttribute('href', pix.toString());
+    }
+    expect(screen.getByRole('button', { name: /Já paguei, verificar/ })).toBeInTheDocument();
+  });
+
+  it('teste grátis ainda valendo: a tela de assinatura já mostra os planos', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    renderizarApp(rotas, '/assinatura');
+    expect(await screen.findByRole('region', { name: 'Plano Anual' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Seu acesso está pausado' })).not.toBeInTheDocument();
+  });
+
+  it('pagou: a tela destrava sozinha quando a assinatura muda', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    supabaseFalso.situacao = { tem_acesso: false, motivo: 'TESTE_EXPIRADO', status: 'TESTE', plano: null, termina_em: '2026-01-01T00:00:00Z' };
+    renderizarApp(rotas, '/clientes');
+    expect(await screen.findByRole('heading', { name: 'Seu acesso está pausado' })).toBeInTheDocument();
+    supabaseFalso.situacao = { tem_acesso: true, motivo: 'ATIVA', status: 'ATIVA', plano: 'MENSAL', termina_em: '2099-01-01T00:00:00Z' };
+    await userEvent.click(screen.getByRole('button', { name: /Já paguei, verificar/ }));
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Seu acesso está pausado' })).not.toBeInTheDocument());
   });
 
   it('vitalício: não oferece planos', async () => {
@@ -86,7 +110,7 @@ describe('assinatura', () => {
     supabaseFalso.situacao = { tem_acesso: true, motivo: 'VITALICIA', status: 'ATIVA', plano: 'VITALICIO', termina_em: null };
     renderizarApp(rotas, '/assinatura');
     expect(await screen.findByText('Plano Vitalício ativo. Seu acesso não expira.')).toBeInTheDocument();
-    expect(screen.queryByText('R$ 37,00')).not.toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Planos' })).not.toBeInTheDocument();
   });
 
   it('erro ao consultar a assinatura mostra mensagem em português e permite tentar de novo', async () => {
