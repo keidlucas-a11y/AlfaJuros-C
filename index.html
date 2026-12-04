@@ -28,6 +28,10 @@
         if (escuro) document.documentElement.classList.add('dark');
       } catch (e) {}
     </script>
+    <!-- Utmify: guarda as UTMs do anúncio (7 dias) e põe no link do checkout da Cakto.
+         defer + antes do app: roda antes de o app trocar a URL (e apagar as UTMs).
+         prevent-xcod-sck: não sobrescreve o sck (id da conta) do link do checkout. -->
+    <script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids defer></script>
   </head>
   <body>
     <div id="root"></div>
