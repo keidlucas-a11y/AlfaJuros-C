@@ -219,11 +219,11 @@ describe('detalhe e pagamento', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Receber' }));
     const modal = within(await screen.findByRole('dialog', { name: /Receber parcela/ }));
     expect(modal.getByRole('button', { name: /Confirmar/ })).toBeInTheDocument();
-    expect(modal.queryByRole('region', { name: 'Contrato com 0% de lucro' })).not.toBeInTheDocument();
+    expect(modal.queryByRole('region', { name: 'Empréstimo lançado com 0% de lucro' })).not.toBeInTheDocument();
   });
 
-  it('contrato com 0%: chama atenção e deixa informar o lucro do empréstimo', async () => {
-    // R$ 1.350 a 0%: na verdade emprestou R$ 1.000 e o lucro é R$ 350.
+  it('contrato com 0%: avisa e pergunta o lucro real do empréstimo', async () => {
+    // Deve R$ 1.350 lançado a 0%; desse valor, R$ 350 é lucro.
     Object.assign(supabaseFalso.tabelas.linhas('emprestimos')[0]!, { valor_principal: 135000, taxa_juros: 0, valor_juros: 0 });
     Object.assign(supabaseFalso.tabelas.linhas('parcelas_situacao')[0]!, { valor_principal: 135000, valor_juros: 0 });
     let args: Record<string, unknown> = {};
@@ -234,25 +234,21 @@ describe('detalhe e pagamento', () => {
     renderizarApp(rotas, `/emprestimos/${ID}`);
     await userEvent.click(await screen.findByRole('button', { name: 'Receber' }));
     const modal = within(await screen.findByRole('dialog', { name: /Receber parcela/ }));
-    const aviso = within(modal.getByRole('region', { name: 'Contrato com 0% de lucro' }));
-    expect(aviso.getByText('Atenção: este contrato está com 0% de lucro')).toBeInTheDocument();
-
-    await userEvent.click(aviso.getByRole('button', { name: 'Informar o lucro deste empréstimo' }));
-    const campo = aviso.getByLabelText(/Lucro total deste empréstimo/);
+    const aviso = within(modal.getByRole('region', { name: 'Empréstimo lançado com 0% de lucro' }));
+    expect(aviso.getByText('Este empréstimo foi lançado com 0% de lucro')).toBeInTheDocument();
+    const campo = aviso.getByLabelText(/Qual o lucro real deste empréstimo\?/);
 
     // Lucro igual ou maior que o total não pode.
     await userEvent.type(campo, '135000');
-    expect(aviso.getByText(/precisa ser maior que zero e menor que R\$ 1\.350,00/)).toBeInTheDocument();
-    expect(aviso.getByRole('button', { name: 'Salvar lucro' })).toBeDisabled();
+    expect(aviso.getByText('Tem que ser menor que R$ 1.350,00.')).toBeInTheDocument();
+    expect(aviso.getByRole('button', { name: 'Salvar' })).toBeDisabled();
 
     await userEvent.clear(campo);
     await userEvent.type(campo, '35000');
-    expect(aviso.getByText('R$ 1.000,00')).toBeInTheDocument();
-    expect(aviso.getByText(/R\$ 350,00 \(35/)).toBeInTheDocument();
-    await userEvent.click(aviso.getByRole('button', { name: 'Salvar lucro' }));
+    await userEvent.click(aviso.getByRole('button', { name: 'Salvar' }));
 
     await waitFor(() => expect(args).toMatchObject({ p_emprestimo_id: ID, p_lucro: 35000, p_chave: expect.any(String) }));
-    expect(await modal.findByRole('status')).toHaveTextContent(/Lucro salvo: R\$ 350,00/);
+    expect(await modal.findByRole('status')).toHaveTextContent('Lucro de R$ 350,00 salvo.');
     // A baixa continua disponível normalmente.
     expect(modal.getByRole('button', { name: /Confirmar R\$/ })).toBeEnabled();
   });

@@ -1,14 +1,15 @@
 -- =============================================================================
 -- AlfaJuros v2 — informar o lucro de um contrato cadastrado com 0% de juros.
 --
--- Caso típico: emprestou R$ 1.000 para receber R$ 1.300 e cadastrou "R$ 1.300 a 0%".
--- Aí todo pagamento entra como "só capital devolvido" e o lucro fica R$ 0,00.
+-- Caso típico: a pessoa deve R$ 1.000 em 5× de R$ 200, lançado a 0%, e desses R$ 1.000
+-- R$ 200 são lucro. Sem informar, todo pagamento entra como "só capital devolvido".
+-- O lucro entra PRIMEIRO: a 1ª parcela (R$ 200) já conta inteira como lucro.
 --
 -- public.definir_lucro_emprestimo(p_chave, p_emprestimo_id, p_lucro):
 --   * só contratos NORMAIS, ATIVOS ou QUITADOS, sem juros (valor_juros = 0);
 --   * o cliente continua pagando o MESMO valor (valor_total e parcelas não mudam);
 --   * emprestado (valor_principal) = total − lucro; juros = lucro; taxa recalculada;
---   * o lucro é dividido entre as parcelas na proporção do valor de cada uma;
+--   * o lucro vai para as primeiras parcelas (enche a 1ª, depois a 2ª...);
 --   * o que já foi pago é redistribuído (juros primeiro, como em todo pagamento),
 --     então os pagamentos já feitos passam a mostrar o lucro deles;
 --   * o estado guardado em cada pagamento (para estorno) acompanha a nova divisão;
@@ -30,9 +31,7 @@ DECLARE
   v_e          public.emprestimos;
   v_principal  bigint;
   v_taxa       numeric;
-  v_n          integer;
-  v_i          integer := 0;
-  v_somado     bigint := 0;
+  v_restante   bigint;
   v_juros_p    bigint;
   v_p          record;
   v_pg         record;
@@ -76,22 +75,14 @@ BEGIN
   SET valor_principal = v_principal, valor_juros = p_lucro, taxa_juros = v_taxa
   WHERE id = v_e.id;
 
-  SELECT count(*) INTO v_n FROM public.parcelas WHERE emprestimo_id = v_e.id;
+  v_restante := p_lucro;
 
   FOR v_p IN
     SELECT * FROM public.parcelas WHERE emprestimo_id = v_e.id ORDER BY numero FOR UPDATE
   LOOP
-    v_i := v_i + 1;
-    -- Lucro da parcela proporcional ao valor dela; a última fica com o arredondamento.
-    IF v_i < v_n THEN
-      v_juros_p := least(v_p.valor, round(p_lucro::numeric * v_p.valor / v_e.valor_total)::bigint);
-    ELSE
-      v_juros_p := p_lucro - v_somado;
-    END IF;
-    IF v_juros_p < 0 OR v_juros_p > v_p.valor THEN
-      PERFORM interno.erro('Não foi possível dividir o lucro entre as parcelas.', 'ERRO_INTERNO');
-    END IF;
-    v_somado := v_somado + v_juros_p;
+    -- O lucro enche as parcelas pela ordem: primeiro a 1ª, o que sobrar vai para a próxima.
+    v_juros_p := least(v_p.valor, v_restante);
+    v_restante := v_restante - v_juros_p;
 
     -- Pagamentos válidos desta parcela, na ordem: redistribui juros primeiro.
     v_acum_j := 0;
@@ -137,6 +128,10 @@ BEGIN
         pago_juros = v_acum_j, pago_principal = v_acum_p
     WHERE id = v_p.id;
   END LOOP;
+
+  IF v_restante <> 0 THEN
+    PERFORM interno.erro('Não foi possível dividir o lucro entre as parcelas.', 'ERRO_INTERNO');
+  END IF;
 
   -- Caixa: a saída do empréstimo passa a ser o valor realmente emprestado.
   UPDATE public.lancamentos_caixa

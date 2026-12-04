@@ -1,8 +1,8 @@
 // @vitest-environment node
 /**
  * Informar o lucro de um contrato cadastrado com 0%: o cliente continua pagando o mesmo,
- * o contrato passa a "emprestado + lucro", os pagamentos já feitos passam a mostrar o lucro
- * deles e a saída do caixa vira o valor emprestado. Estorno continua funcionando.
+ * o lucro entra primeiro (enche a 1ª parcela, depois a 2ª...), os pagamentos já feitos passam
+ * a mostrar o lucro deles e a saída do caixa vira o valor emprestado. Estorno continua funcionando.
  */
 import { criarBancoLocal, type BancoLocal } from './bancoLocal';
 import { chave, criarCliente, criarEmprestimo, pagar, parcelas, saldoCaixa } from './cenarios';
@@ -25,58 +25,60 @@ beforeAll(async () => {
   outro = await b.criarUsuario('outro@teste.com');
 }, 60_000);
 
-it('R$ 1.300 a 0% em 5× com 1 parcela paga → emprestou R$ 1.000, lucro R$ 300', async () => {
+it('exemplo do Lucas: deve R$ 1.000 em 5× de R$ 200 a 0%, lucro R$ 200 → a 1ª parcela é toda lucro', async () => {
+  const cliente = await criarCliente(b, dono, 'Pessoa');
+  const { emprestimo_id } = await criarEmprestimo(b, dono, cliente, { valor: 100000, taxa: 0, parcelas: 5 });
+  const caixaAntes = await saldoCaixa(b, dono);
+  const [p1] = await parcelas(b, dono, emprestimo_id);
+  await pagar(b, dono, p1!.id, 'TOTAL', '2025-02-10');
+  expect((await pagamentosDo(emprestimo_id)).map((p) => p.juros_contrato_pago)).toEqual([0]);
+
+  const r = await definir(dono, emprestimo_id, 20000);
+  expect(r).toMatchObject({ valor_principal: 80000, valor_juros: 20000, lucro_ja_recebido: 20000 });
+  expect(Number(r.taxa_juros)).toBe(25);
+
+  const [e] = await b.consultar<{ valor_principal: number; valor_juros: number; valor_total: number }>(
+    dono, 'SELECT valor_principal, valor_juros, valor_total FROM emprestimos WHERE id = $1', [emprestimo_id]);
+  expect(e).toMatchObject({ valor_principal: 80000, valor_juros: 20000, valor_total: 100000 });
+
+  // Parcelas continuam de R$ 200; a 1ª é toda lucro, as outras só capital.
+  const ps = await parcelas(b, dono, emprestimo_id);
+  expect(ps.map((p) => [p.valor, p.valor_juros])).toEqual([[20000, 20000], [20000, 0], [20000, 0], [20000, 0], [20000, 0]]);
+  expect(ps[0]).toMatchObject({ pago_juros: 20000, pago_principal: 0, status: 'PAGA' });
+  expect((await pagamentosDo(emprestimo_id)).map((p) => [p.valor, p.juros_contrato_pago, p.principal_pago])).toEqual([[20000, 20000, 0]]);
+
+  // Caixa: a saída do empréstimo virou R$ 800 (R$ 200 a menos), mais os R$ 200 recebidos.
+  expect(await saldoCaixa(b, dono)).toBe(caixaAntes + 20000 + 20000);
+
+  const r2 = await pagar(b, dono, ps[1]!.id, 'TOTAL', '2025-03-10');
+  expect(r2).toMatchObject({ valor: 20000, juros_contrato_pago: 0, principal_pago: 20000 });
+});
+
+it('lucro maior que uma parcela continua na próxima; pagamento parcial e estorno ficam certos', async () => {
   const cliente = await criarCliente(b, dono, 'Andrea');
   const { emprestimo_id } = await criarEmprestimo(b, dono, cliente, { valor: 130000, taxa: 0, parcelas: 5 });
-  const caixaAntes = await saldoCaixa(b, dono);
   const [p1, p2] = await parcelas(b, dono, emprestimo_id);
   await pagar(b, dono, p1!.id, 'TOTAL', '2025-02-10');
   await pagar(b, dono, p2!.id, 'PARCIAL', '2025-02-12', { p_valor: 10000 });
-  expect((await pagamentosDo(emprestimo_id)).map((p) => p.juros_contrato_pago)).toEqual([0, 0]);
 
   const r = await definir(dono, emprestimo_id, 30000);
-  expect(r).toMatchObject({ valor_principal: 100000, valor_juros: 30000, lucro_ja_recebido: 6000 + 6000 });
-  expect(Number(r.taxa_juros)).toBe(30);
-
-  const [e] = await b.consultar<{ valor_principal: number; valor_juros: number; valor_total: number; taxa_juros: string }>(
-    dono, 'SELECT valor_principal, valor_juros, valor_total, taxa_juros FROM emprestimos WHERE id = $1', [emprestimo_id]);
-  expect(e).toMatchObject({ valor_principal: 100000, valor_juros: 30000, valor_total: 130000 });
-
-  // Parcelas: mesmo valor, R$ 60 de lucro em cada; o que foi pago vai primeiro para o lucro.
+  expect(r).toMatchObject({ valor_principal: 100000, lucro_ja_recebido: 30000 });
   const ps = await parcelas(b, dono, emprestimo_id);
-  expect(ps.map((p) => [p.valor, p.valor_juros, p.valor_principal])).toEqual(Array(5).fill([26000, 6000, 20000]));
-  expect(ps[0]).toMatchObject({ pago_juros: 6000, pago_principal: 20000, status: 'PAGA' });
-  expect(ps[1]).toMatchObject({ pago_juros: 6000, pago_principal: 4000, status: 'PARCIAL' });
+  expect(ps.map((p) => p.valor_juros)).toEqual([26000, 4000, 0, 0, 0]);
+  expect(ps.reduce((s, p) => s + p.valor_principal, 0)).toBe(100000);
+  for (const p of ps) expect(p.valor_juros + p.valor_principal).toBe(p.valor);
+  expect(ps[1]).toMatchObject({ pago_juros: 4000, pago_principal: 6000, status: 'PARCIAL' });
+  expect((await pagamentosDo(emprestimo_id)).map((p) => [p.juros_contrato_pago, p.principal_pago])).toEqual([[26000, 0], [4000, 6000]]);
 
-  // Pagamentos já feitos passam a mostrar o lucro (o valor recebido não muda).
-  expect((await pagamentosDo(emprestimo_id)).map((p) => [p.valor, p.juros_contrato_pago, p.principal_pago]))
-    .toEqual([[26000, 6000, 20000], [10000, 6000, 4000]]);
-
-  // Caixa: a saída do empréstimo virou R$ 1.000 (R$ 300 a menos de saída).
-  expect(await saldoCaixa(b, dono)).toBe(caixaAntes + 30000 + 26000 + 10000);
-
-  // Os próximos pagamentos já saem com lucro.
   const r2 = await pagar(b, dono, ps[1]!.id, 'TOTAL', '2025-03-10');
   expect(r2).toMatchObject({ valor: 16000, juros_contrato_pago: 0, principal_pago: 16000 });
-  const r3 = await pagar(b, dono, ps[2]!.id, 'TOTAL', '2025-04-10');
-  expect(r3).toMatchObject({ valor: 26000, juros_contrato_pago: 6000, principal_pago: 20000 });
 
-  // Estorno do pagamento parcial antigo continua exato com a nova divisão.
+  // Estorno dos dois pagamentos da parcela 2 (do mais novo para o mais antigo) volta exato.
   await b.rpc(dono, 'estornar_pagamento', { p_chave: chave(), p_pagamento_id: (r2 as { pagamento_id: string }).pagamento_id, p_motivo: 'Teste' });
-  const [, pg2] = (await pagamentosDo(emprestimo_id));
+  const [, pg2] = await pagamentosDo(emprestimo_id);
   await b.rpc(dono, 'estornar_pagamento', { p_chave: chave(), p_pagamento_id: pg2!.id, p_motivo: 'Teste' });
   const [, p2depois] = await parcelas(b, dono, emprestimo_id);
   expect(p2depois).toMatchObject({ pago_juros: 0, pago_principal: 0, status: 'EM_ABERTO' });
-});
-
-it('divide o lucro com arredondamento sem perder centavo', async () => {
-  const cliente = await criarCliente(b, dono, 'Edy');
-  const { emprestimo_id } = await criarEmprestimo(b, dono, cliente, { valor: 40000, taxa: 0, parcelas: 3 });
-  await definir(dono, emprestimo_id, 10000);
-  const ps = await parcelas(b, dono, emprestimo_id);
-  expect(ps.reduce((s, p) => s + p.valor_juros, 0)).toBe(10000);
-  expect(ps.reduce((s, p) => s + p.valor_principal, 0)).toBe(30000);
-  for (const p of ps) expect(p.valor_juros + p.valor_principal).toBe(p.valor);
 });
 
 it('recusa: contrato que já tem lucro, lucro inválido, contrato de outra conta, clique duplo não aplica 2×', async () => {
