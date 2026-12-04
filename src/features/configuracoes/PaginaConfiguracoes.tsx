@@ -45,7 +45,7 @@ export function PaginaConfiguracoes() {
 function OpcaoCaixa({ cfg }: { cfg: Configuracoes }) {
   const salvar = useSalvarConfiguracoes();
   const avisos = useAvisos();
-  const ligado = cfg.usar_caixa !== false;
+  const ligado = cfg.usar_caixa === true;
 
   const alternar = async () => {
     try {
@@ -57,7 +57,7 @@ function OpcaoCaixa({ cfg }: { cfg: Configuracoes }) {
   };
 
   return (
-    <Secao icone={<Wallet className="size-5" />} titulo="Controle de caixa" descricao="Mostra o menu Caixa e o “Saldo em caixa” no Painel.">
+    <Secao icone={<Wallet className="size-5" />} titulo="Controle de caixa" descricao="Mostra o menu Caixa e o “Saldo em caixa” no Painel. Vem desligado; também dá para ligar pelo botão Caixa do Painel.">
       <div className="flex items-center justify-between gap-4 rounded-2xl bg-superficie-2 p-3">
         <div className="min-w-0 text-sm">
           <p className="font-bold">{ligado ? 'Caixa ativado' : 'Caixa desativado'}</p>

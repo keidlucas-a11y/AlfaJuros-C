@@ -68,41 +68,41 @@ describe('configurações', () => {
 
 describe('opção de usar o caixa', () => {
   const cfg = () => supabaseFalso.tabelas.linhas('configuracoes')[0]!;
+  const menuTemCaixa = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    const tem = within(screen.getByRole('navigation', { name: 'Menu principal' })).queryByRole('link', { name: 'Caixa' }) !== null;
+    await userEvent.keyboard('{Escape}');
+    return tem;
+  };
 
-  it('desligar esconde o menu Caixa; ligar traz de volta', async () => {
-    const menuTemCaixa = async () => {
-      await userEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
-      const tem = within(screen.getByRole('navigation', { name: 'Menu principal' })).queryByRole('link', { name: 'Caixa' }) !== null;
-      await userEvent.keyboard('{Escape}');
-      return tem;
-    };
+  it('vem desligado; ligar mostra o menu Caixa e desligar esconde de novo', async () => {
     renderizarApp(rotas, '/configuracoes');
     const chave = await screen.findByRole('switch', { name: 'Usar controle de caixa' });
-    expect(chave).toHaveAttribute('aria-checked', 'true');
-    expect(await menuTemCaixa()).toBe(true);
-
-    await userEvent.click(screen.getByRole('switch', { name: 'Usar controle de caixa' }));
-    await waitFor(() => expect(cfg().usar_caixa).toBe(false));
-    await waitFor(() => expect(screen.getByRole('switch', { name: 'Usar controle de caixa' })).toHaveAttribute('aria-checked', 'false'));
+    expect(chave).toHaveAttribute('aria-checked', 'false');
     expect(await menuTemCaixa()).toBe(false);
 
     await userEvent.click(screen.getByRole('switch', { name: 'Usar controle de caixa' }));
     await waitFor(() => expect(cfg().usar_caixa).toBe(true));
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Usar controle de caixa' })).toHaveAttribute('aria-checked', 'true'));
     expect(await menuTemCaixa()).toBe(true);
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Usar controle de caixa' }));
+    await waitFor(() => expect(cfg().usar_caixa).toBe(false));
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Usar controle de caixa' })).toHaveAttribute('aria-checked', 'false'));
+    expect(await menuTemCaixa()).toBe(false);
   });
 
-  it('desligado: a tela do Caixa explica como ativar e o Painel não mostra o saldo', async () => {
+  it('desligado: a tela do Caixa explica como ativar', async () => {
     cfg().usar_caixa = false;
     renderizarApp(rotas, '/caixa');
     expect(await screen.findByText('O Caixa está desativado')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ir para Configurações' })).toHaveAttribute('href', '/configuracoes');
   });
 
-  it('configuração antiga sem a opção (vazia) conta como ligada', async () => {
-    delete cfg().usar_caixa;
+  it('ligado: a tela do Caixa abre normalmente', async () => {
+    cfg().usar_caixa = true;
     renderizarApp(rotas, '/caixa');
-    expect(await screen.findByRole('heading', { name: 'Caixa' })).toBeInTheDocument();
+    expect(await screen.findByLabelText('Saldo em caixa hoje')).toBeInTheDocument();
     expect(screen.queryByText('O Caixa está desativado')).not.toBeInTheDocument();
   });
 });

@@ -38,10 +38,10 @@ type AtualizacaoConfiguracoes = Partial<
   >
 >;
 
-/** O Caixa está ligado? (padrão: sim; enquanto carrega também conta como sim, para nada piscar). */
+/** O Caixa está ligado? Padrão: desligado (vazio ou carregando também contam como desligado). */
 export function useUsarCaixa(): boolean {
   const cfg = useConfiguracoes();
-  return cfg.data?.usar_caixa !== false;
+  return cfg.data?.usar_caixa === true;
 }
 
 export function useSalvarConfiguracoes() {

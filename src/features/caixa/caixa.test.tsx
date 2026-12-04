@@ -75,6 +75,7 @@ describe('tela do caixa', () => {
   beforeEach(() => {
     supabaseFalso.reiniciar();
     supabaseFalso.sessao = sessaoFalsa();
+    supabaseFalso.tabelas.linhas('configuracoes').push({ owner_id: supabaseFalso.sessao.user.id, usar_caixa: true });
     const mes = mesDe(hoje());
     supabaseFalso.tabelas
       .linhas('lancamentos_caixa')

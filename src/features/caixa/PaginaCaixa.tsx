@@ -12,7 +12,7 @@ import { centavos, type Centavos } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
 import { ModalMotivo } from '@/features/emprestimos/ModaisContrato';
 import { FORMAS_PAGAMENTO, ROTULO_FORMA } from '@/features/emprestimos/rotulos';
-import { useUsarCaixa } from '@/features/configuracoes/api';
+import { useConfiguracoes } from '@/features/configuracoes/api';
 import { useExcluirLancamento, useLancamentos, useLancarCaixa } from './api';
 import {
   CATEGORIAS_MANUAIS,
@@ -45,8 +45,9 @@ function ValorSinal({ l }: { l: Pick<Lancamento, 'tipo' | 'valor'> }) {
 
 /** Com o Caixa desativado em Configurações, a tela só explica como ligar de novo. */
 export function PaginaCaixa() {
-  const usarCaixa = useUsarCaixa();
-  if (!usarCaixa) {
+  const cfg = useConfiguracoes();
+  if (cfg.isPending) return <EsqueletoLista />;
+  if (cfg.data?.usar_caixa !== true) {
     return (
       <>
         <CabecalhoPagina titulo="Caixa" descricao="Entradas, saídas e saldo disponível para emprestar." />

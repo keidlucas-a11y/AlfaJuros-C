@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { rotas } from '@/app/App';
 import { dataISO, hoje } from '@/lib/datas';
@@ -107,13 +107,24 @@ describe('tela do painel', () => {
     supabaseFalso.sessao = sessaoFalsa();
   });
 
-  it('com o Caixa desativado, o saldo em caixa some do Painel', async () => {
-    supabaseFalso.tabelas.linhas('configuracoes').push({ owner_id: supabaseFalso.sessao!.user.id, usar_caixa: false });
+  it('saldo em caixa vem escondido; o botão Caixa do Painel liga e desliga', async () => {
+    const cfg = { owner_id: supabaseFalso.sessao!.user.id, usar_caixa: null as boolean | null };
+    supabaseFalso.tabelas.linhas('configuracoes').push(cfg);
     supabaseFalso.tabelas.linhas('emprestimos_resumo').push(contrato('b', { cliente_nome: 'Bruno' }));
-    supabaseFalso.tabelas.linhas('lancamentos_caixa').push(lanc('ENTRADA', 300000));
+    supabaseFalso.tabelas.linhas('lancamentos_caixa').push(lanc('SAIDA', 200000));
     renderizarApp(rotas, '/');
     expect(await screen.findByLabelText('Em atraso')).toBeInTheDocument();
     expect(screen.queryByLabelText('Saldo em caixa')).not.toBeInTheDocument();
+
+    const botao = screen.getByRole('switch', { name: 'Mostrar saldo em caixa' });
+    expect(botao).toHaveAttribute('aria-checked', 'false');
+    await userEvent.click(botao);
+    expect(await screen.findByLabelText('Saldo em caixa')).toHaveTextContent('R$ 2.000,00');
+    expect(supabaseFalso.tabelas.linhas('configuracoes')[0]!.usar_caixa).toBe(true);
+
+    await userEvent.click(screen.getByRole('switch', { name: 'Mostrar saldo em caixa' }));
+    await waitFor(() => expect(screen.queryByLabelText('Saldo em caixa')).not.toBeInTheDocument());
+    expect(supabaseFalso.tabelas.linhas('configuracoes')[0]!.usar_caixa).toBe(false);
   });
 
   it('conta vazia mostra o primeiro passo', async () => {
@@ -130,6 +141,7 @@ describe('tela do painel', () => {
     supabaseFalso.tabelas.linhas('parcelas_situacao').push(parcela('pb', 'b', d, 135000));
     supabaseFalso.tabelas.linhas('pagamentos').push(pagamento(d, 100000, 35000));
     supabaseFalso.tabelas.linhas('lancamentos_caixa').push(lanc('ENTRADA', 300000));
+    supabaseFalso.tabelas.linhas('configuracoes').push({ owner_id: supabaseFalso.sessao!.user.id, usar_caixa: true });
 
     renderizarApp(rotas, '/');
     expect(await screen.findByLabelText('Saldo em caixa')).toHaveTextContent('R$ 3.000,00');

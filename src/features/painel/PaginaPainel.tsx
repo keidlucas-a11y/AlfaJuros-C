@@ -25,7 +25,8 @@ import { gravarPreferencia, lerPreferencia } from '@/lib/preferencias';
 import { useNomeUsuario } from '@/features/auth/sessao';
 import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
 import { useLancamentos } from '@/features/caixa/api';
-import { useUsarCaixa } from '@/features/configuracoes/api';
+import { useSalvarConfiguracoes, useUsarCaixa } from '@/features/configuracoes/api';
+import { useAvisos } from '@/components/ui/Feedback';
 import { useParcelasAbertas } from '@/features/cobrancas/api';
 import { usePagamentosTodos, useResumosEmprestimos } from '@/features/emprestimos/api';
 import { nomeContrato } from '@/features/emprestimos/rotulos';
@@ -93,6 +94,15 @@ export function PaginaPainel() {
   const pagamentos = usePagamentosTodos();
   const lancamentos = useLancamentos();
   const usarCaixa = useUsarCaixa();
+  const salvarConfig = useSalvarConfiguracoes();
+  const avisos = useAvisos();
+  const alternarCaixa = async () => {
+    try {
+      await salvarConfig.mutateAsync({ usar_caixa: !usarCaixa });
+    } catch (e) {
+      avisos.erro(mensagemDeErro(e));
+    }
+  };
   const dataHoje = hoje();
   const [mostrarValores, setMostrarValoresEstado] = useState(() => lerPreferencia<boolean>('painel.mostrarValores', true));
   const setMostrarValores = (v: boolean) => {
@@ -197,6 +207,26 @@ export function PaginaPainel() {
           <Cartao className="surgir flex flex-col gap-4" style={ordem(2)}>
             <div className="flex items-center justify-between border-b border-borda pb-3">
               <Rotulo>Resumo financeiro</Rotulo>
+              <div className="flex items-center gap-2">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={usarCaixa}
+                aria-label="Mostrar saldo em caixa"
+                title={usarCaixa ? 'Esconder o saldo em caixa' : 'Mostrar o saldo em caixa'}
+                disabled={salvarConfig.isPending}
+                onClick={() => void alternarCaixa()}
+                className={cn(
+                  'flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-bold transition-all disabled:opacity-60',
+                  usarCaixa ? 'border-marca/40 bg-marca-suave text-marca' : 'border-borda bg-superficie-2 text-texto-suave hover:text-texto',
+                )}
+              >
+                <Landmark className="size-4" aria-hidden />
+                Caixa
+                <span className={cn('flex h-4 w-7 items-center rounded-full p-0.5', usarCaixa ? 'justify-end bg-marca' : 'justify-start bg-borda')} aria-hidden>
+                  <span className={cn('size-3 rounded-full', usarCaixa ? 'bg-sobre-marca' : 'bg-superficie-solida')} />
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => setMostrarValores(!mostrarValores)}
@@ -206,6 +236,7 @@ export function PaginaPainel() {
               >
                 {mostrarValores ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
               </button>
+              </div>
             </div>
 
             {/* Meu lucro (destaque) */}
