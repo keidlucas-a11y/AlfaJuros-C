@@ -25,6 +25,7 @@ import { gravarPreferencia, lerPreferencia } from '@/lib/preferencias';
 import { useNomeUsuario } from '@/features/auth/sessao';
 import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
 import { useLancamentos } from '@/features/caixa/api';
+import { useUsarCaixa } from '@/features/configuracoes/api';
 import { useParcelasAbertas } from '@/features/cobrancas/api';
 import { usePagamentosTodos, useResumosEmprestimos } from '@/features/emprestimos/api';
 import { nomeContrato } from '@/features/emprestimos/rotulos';
@@ -91,6 +92,7 @@ export function PaginaPainel() {
   const parcelas = useParcelasAbertas();
   const pagamentos = usePagamentosTodos();
   const lancamentos = useLancamentos();
+  const usarCaixa = useUsarCaixa();
   const dataHoje = hoje();
   const [mostrarValores, setMostrarValoresEstado] = useState(() => lerPreferencia<boolean>('painel.mostrarValores', true));
   const setMostrarValores = (v: boolean) => {
@@ -281,7 +283,7 @@ export function PaginaPainel() {
               </div>
             </div>
 
-            <div className="cascata grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className={cn('cascata grid grid-cols-2 gap-3', usarCaixa ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
               <Link to="/emprestimos" className="block">
                 <Indicador
                   rotulo="Capital na rua"
@@ -313,6 +315,7 @@ export function PaginaPainel() {
                   className="transition-colors hover:border-rose-500/40"
                 />
               </Link>
+              {usarCaixa && (
               <Link to="/caixa" className="block">
                 <Indicador
                   rotulo="Saldo em caixa"
@@ -325,6 +328,7 @@ export function PaginaPainel() {
                   className="hover:border-marca/40"
                 />
               </Link>
+              )}
             </div>
           </Cartao>
 

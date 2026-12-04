@@ -12,6 +12,7 @@ import { centavos, type Centavos } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
 import { ModalMotivo } from '@/features/emprestimos/ModaisContrato';
 import { FORMAS_PAGAMENTO, ROTULO_FORMA } from '@/features/emprestimos/rotulos';
+import { useUsarCaixa } from '@/features/configuracoes/api';
 import { useExcluirLancamento, useLancamentos, useLancarCaixa } from './api';
 import {
   CATEGORIAS_MANUAIS,
@@ -42,7 +43,29 @@ function ValorSinal({ l }: { l: Pick<Lancamento, 'tipo' | 'valor'> }) {
   );
 }
 
+/** Com o Caixa desativado em Configurações, a tela só explica como ligar de novo. */
 export function PaginaCaixa() {
+  const usarCaixa = useUsarCaixa();
+  if (!usarCaixa) {
+    return (
+      <>
+        <CabecalhoPagina titulo="Caixa" descricao="Entradas, saídas e saldo disponível para emprestar." />
+        <EstadoVazio
+          titulo="O Caixa está desativado"
+          descricao="Os lançamentos continuam guardados. Para ver o saldo e lançar de novo, ative em Configurações › Controle de caixa."
+          acao={
+            <Link to="/configuracoes" className="font-bold text-marca hover:underline">
+              Ir para Configurações
+            </Link>
+          }
+        />
+      </>
+    );
+  }
+  return <TelaCaixa />;
+}
+
+function TelaCaixa() {
   const consulta = useLancamentos();
   const excluir = useExcluirLancamento();
   const avisos = useAvisos();

@@ -1,8 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Building2, Copy, Percent, QrCode, Save } from 'lucide-react';
+import { Building2, Copy, Percent, QrCode, Save, Wallet } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CampoMascara, CampoMoeda, CampoSelecao, CampoTexto } from '@/components/ui/Campo';
 import { CabecalhoPagina, Cartao, Esqueleto, EstadoErro } from '@/components/ui/Exibicao';
+import { cn } from '@/lib/cn';
 import { useAvisos } from '@/components/ui/Feedback';
 import { centavos, type Centavos } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
@@ -38,6 +39,48 @@ export function PaginaConfiguracoes() {
   if (consulta.isError) return <EstadoErro mensagem={mensagemDeErro(consulta.error)} aoTentarDeNovo={() => consulta.refetch()} />;
   if (!consulta.data) return <EstadoErro mensagem="Configurações não encontradas. Saia e entre de novo na conta." />;
   return <Formulario cfg={consulta.data} />;
+}
+
+/** Liga/desliga o Caixa na hora (não depende do botão Salvar). */
+function OpcaoCaixa({ cfg }: { cfg: Configuracoes }) {
+  const salvar = useSalvarConfiguracoes();
+  const avisos = useAvisos();
+  const ligado = cfg.usar_caixa !== false;
+
+  const alternar = async () => {
+    try {
+      await salvar.mutateAsync({ usar_caixa: !ligado });
+      avisos.sucesso(ligado ? 'Caixa desativado. Os lançamentos continuam guardados.' : 'Caixa ativado.');
+    } catch (e) {
+      avisos.erro(mensagemDeErro(e));
+    }
+  };
+
+  return (
+    <Secao icone={<Wallet className="size-5" />} titulo="Controle de caixa" descricao="Mostra o menu Caixa e o “Saldo em caixa” no Painel.">
+      <div className="flex items-center justify-between gap-4 rounded-2xl bg-superficie-2 p-3">
+        <div className="min-w-0 text-sm">
+          <p className="font-bold">{ligado ? 'Caixa ativado' : 'Caixa desativado'}</p>
+          <p className="text-texto-suave">
+            {ligado
+              ? 'Você vê o saldo disponível para emprestar e lança entradas e despesas.'
+              : 'O menu Caixa e o saldo ficam escondidos. Os lançamentos automáticos continuam guardados: se ativar de novo, está tudo lá.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={ligado}
+          aria-label="Usar controle de caixa"
+          disabled={salvar.isPending}
+          onClick={() => void alternar()}
+          className={cn('flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-60', ligado ? 'justify-end bg-marca' : 'justify-start bg-borda')}
+        >
+          <span className={cn('size-6 rounded-full shadow', ligado ? 'bg-sobre-marca' : 'bg-superficie-solida')} />
+        </button>
+      </div>
+    </Secao>
+  );
 }
 
 function Formulario({ cfg }: { cfg: Configuracoes }) {
@@ -179,6 +222,8 @@ function Formulario({ cfg }: { cfg: Configuracoes }) {
             <CampoTexto rotulo="Juros de atraso a cada 30 dias (%)" inputMode="decimal" value={jurosAtraso} onChange={(e) => setJurosAtraso(e.target.value)} erro={erros.jurosAtraso} />
           )}
         </Secao>
+
+        <OpcaoCaixa cfg={cfg} />
       </div>
 
       <div className="pointer-events-none sticky bottom-20 z-10 mt-5 flex justify-end lg:bottom-6">

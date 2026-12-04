@@ -18,6 +18,7 @@ import { Cartao, IconeCor, Rotulo, Valor, ValorAnimado } from '@/components/ui/E
 import { cn } from '@/lib/cn';
 import { centavos } from '@/lib/dinheiro';
 import { textoPeriodo, variacao, type Periodo, type ResultadoPeriodo } from './relatorios';
+import { useUsarCaixa } from '@/features/configuracoes/api';
 
 type Cor = Parameters<typeof IconeCor>[0]['cor'];
 
@@ -118,6 +119,7 @@ function LinhaFluxo({ rotulo, valor, detalhe }: { rotulo: string; valor: number;
 }
 
 export function PainelResultado({ r, anterior, periodo }: { r: ResultadoPeriodo; anterior: ResultadoPeriodo; periodo: Periodo }) {
+  const usarCaixa = useUsarCaixa();
   const ganhos = r.recebido.juros + r.recebido.multas + Math.max(0, r.lucroBrique);
   const itens: ItemComposicao[] = [
     { rotulo: 'Juros recebidos', detalhe: r.recebido.pagamentos === 1 ? '1 pagamento' : `${r.recebido.pagamentos} pagamentos`, valor: r.recebido.juros, sinal: '+', icone: <HandCoins />, cor: 'lima' },
@@ -260,9 +262,11 @@ export function PainelResultado({ r, anterior, periodo }: { r: ResultadoPeriodo;
           </div>
           <p className="-mt-2 text-xs text-texto-suave">
             Total recebido em parcelas: <Valor centavos={centavos(r.recebido.total)} />.{' '}
-            <Link to="/caixa" className="inline-flex items-center gap-0.5 font-bold text-marca hover:underline">
-              Ver o Caixa <ArrowRight className="size-3" aria-hidden />
-            </Link>
+            {usarCaixa && (
+              <Link to="/caixa" className="inline-flex items-center gap-0.5 font-bold text-marca hover:underline">
+                Ver o Caixa <ArrowRight className="size-3" aria-hidden />
+              </Link>
+            )}
           </p>
         </Cartao>
       </div>

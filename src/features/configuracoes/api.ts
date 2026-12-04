@@ -34,8 +34,15 @@ type AtualizacaoConfiguracoes = Partial<
     | 'empresa_telefone'
     | 'empresa_email'
     | 'pix'
+    | 'usar_caixa'
   >
 >;
+
+/** O Caixa está ligado? (padrão: sim; enquanto carrega também conta como sim, para nada piscar). */
+export function useUsarCaixa(): boolean {
+  const cfg = useConfiguracoes();
+  return cfg.data?.usar_caixa !== false;
+}
 
 export function useSalvarConfiguracoes() {
   const usuario = useUsuario();

@@ -107,6 +107,15 @@ describe('tela do painel', () => {
     supabaseFalso.sessao = sessaoFalsa();
   });
 
+  it('com o Caixa desativado, o saldo em caixa some do Painel', async () => {
+    supabaseFalso.tabelas.linhas('configuracoes').push({ owner_id: supabaseFalso.sessao!.user.id, usar_caixa: false });
+    supabaseFalso.tabelas.linhas('emprestimos_resumo').push(contrato('b', { cliente_nome: 'Bruno' }));
+    supabaseFalso.tabelas.linhas('lancamentos_caixa').push(lanc('ENTRADA', 300000));
+    renderizarApp(rotas, '/');
+    expect(await screen.findByLabelText('Em atraso')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Saldo em caixa')).not.toBeInTheDocument();
+  });
+
   it('conta vazia mostra o primeiro passo', async () => {
     renderizarApp(rotas, '/');
     expect(await screen.findByText('Tudo pronto para começar')).toBeInTheDocument();

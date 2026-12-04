@@ -11,6 +11,7 @@ import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
 import { GRUPO_ADMIN, NAVEGACAO, TODOS_ITENS } from './navegacao';
 import { useEhAdmin } from '@/features/admin/liberacoes';
 import { AvisoInstalarApp, useInstalarApp } from '@/features/instalacao/InstalarApp';
+import { useUsarCaixa } from '@/features/configuracoes/api';
 
 const botaoIcone =
   'rounded-xl border border-borda bg-superficie p-2 text-texto-suave shadow-sm transition-all hover:border-marca/50 hover:text-marca active:scale-95';
@@ -132,7 +133,9 @@ function MenuPerfil() {
 
 function ListaNavegacao({ aoNavegar }: { aoNavegar?: () => void }) {
   const admin = useEhAdmin();
-  const grupos = admin.data ? [...NAVEGACAO, GRUPO_ADMIN] : NAVEGACAO;
+  const usarCaixa = useUsarCaixa();
+  const todos = admin.data ? [...NAVEGACAO, GRUPO_ADMIN] : NAVEGACAO;
+  const grupos = usarCaixa ? todos : todos.map((g) => ({ ...g, itens: g.itens.filter((i) => i.caminho !== '/caixa') }));
   return (
     <nav aria-label="Menu principal" className="flex flex-col gap-5">
       {grupos.map((grupo) => (

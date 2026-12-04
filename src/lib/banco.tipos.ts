@@ -628,6 +628,7 @@ export type Database = {
           notificacoes: Json;
           criado_em: string;
           atualizado_em: string;
+          usar_caixa: boolean | null;
         };
         Insert: {
           owner_id: string;
@@ -648,6 +649,7 @@ export type Database = {
           notificacoes?: Json;
           criado_em?: string;
           atualizado_em?: string;
+          usar_caixa?: boolean | null;
         };
         Update: {
           owner_id?: string;
@@ -668,6 +670,7 @@ export type Database = {
           notificacoes?: Json;
           criado_em?: string;
           atualizado_em?: string;
+          usar_caixa?: boolean | null;
         };
         Relationships: [];
       };
