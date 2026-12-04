@@ -6,63 +6,63 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Tokens de cor semânticos — verde-volt sobre azul-noite, layout no estilo da versão antiga,
+ * Tokens de cor semânticos — paleta "Azul Cobalto" (escolhida em 2026-12-04), layout no estilo da versão antiga,
  * com acabamento futurista (vidro, brilho neon, aurora). Escuro é o tema principal.
  */
 :root {
-  --fundo: #eef1ea;
+  --fundo: #eef2fa;
   --cabecalho: rgb(255 255 255 / 0.78);
   --superficie: #ffffff;
-  --superficie-2: #f4f6f0;
-  --borda: #dcdfd3;
-  --texto: #0b1020;
-  --texto-suave: #5a6072;
-  --marca: #4d7c0f;
-  --marca-forte: #3a5e0a;
-  --marca-suave: #eefbd0;
+  --superficie-2: #f4f7fd;
+  --borda: #d6dff0;
+  --texto: #0a1226;
+  --texto-suave: #4e5b78;
+  --marca: #1d4ed8;
+  --marca-forte: #1e3fae;
+  --marca-suave: #dfe9ff;
   --sobre-marca: #ffffff;
-  --neon: 77 124 15; /* marca em RGB, para brilhos com transparência */
-  --neon-2: 14 116 144; /* ciano de apoio */
+  --neon: 29 78 216; /* marca em RGB, para brilhos com transparência */
+  --neon-2: 15 118 110; /* turquesa de apoio */
   /* Gráficos (validados para daltonismo e contraste no tema claro) */
-  --grafico-1: #4d7c0f;
-  --grafico-2: #3b6fd8;
-  --sucesso: #0e7490;
-  --sucesso-suave: #e0f5fa;
+  --grafico-1: #1d4ed8;
+  --grafico-2: #14a394;
+  --sucesso: #047857;
+  --sucesso-suave: #dff5ec;
   --alerta: #b45309;
   --alerta-suave: #fdf3e1;
-  --perigo: #dc2626;
+  --perigo: #c81e1e;
   --perigo-suave: #fdeaea;
-  --foco: #65a30d;
+  --foco: #2563eb;
   --superficie-solida: #ffffff;
-  --sombra: 0 10px 30px -12px rgb(11 16 32 / 0.14);
+  --sombra: 0 10px 30px -12px rgb(10 18 38 / 0.14);
   color-scheme: light;
 }
 
 .dark {
-  --fundo: #05080f;
-  --cabecalho: rgb(7 11 19 / 0.72);
-  --superficie: rgb(11 17 29 / 0.82);
-  --superficie-2: rgb(18 26 42 / 0.75);
-  --borda: #1f2a3e;
-  --texto: #eef2e6;
-  --texto-suave: #8f9bb0;
-  --marca: #c6ff3d;
-  --marca-forte: #dcff85;
-  --marca-suave: #1a2610;
-  --sobre-marca: #0a1200;
-  --neon: 198 255 61;
-  --neon-2: 34 211 238;
+  --fundo: #060a16;
+  --cabecalho: rgb(9 14 30 / 0.72);
+  --superficie: rgb(13 20 38 / 0.82);
+  --superficie-2: rgb(20 29 53 / 0.75);
+  --borda: #22304f;
+  --texto: #eaf0ff;
+  --texto-suave: #8e9bbd;
+  --marca: #5b9aff;
+  --marca-forte: #93bcff;
+  --marca-suave: #0f1e3d;
+  --sobre-marca: #03122e;
+  --neon: 91 154 255;
+  --neon-2: 45 212 191;
   /* Gráficos no escuro: passos próprios, validados contra a superfície escura */
-  --grafico-1: #6fa31c;
-  --grafico-2: #5b8def;
-  --sucesso: #22d3ee;
-  --sucesso-suave: #082a33;
+  --grafico-1: #4f8cf0;
+  --grafico-2: #26b8a6;
+  --sucesso: #34d399;
+  --sucesso-suave: #0b2a20;
   --alerta: #fbbf24;
   --alerta-suave: #2e2410;
   --perigo: #fb7185;
   --perigo-suave: #34141c;
-  --foco: #c6ff3d;
-  --superficie-solida: #0b111d;
+  --foco: #93bcff;
+  --superficie-solida: #0d1426;
   --sombra: 0 20px 40px -18px rgb(0 0 0 / 0.9);
   color-scheme: dark;
 }

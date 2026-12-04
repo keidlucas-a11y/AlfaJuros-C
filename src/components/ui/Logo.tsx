@@ -1,11 +1,11 @@
 import { cn } from '@/lib/cn';
 
-/** Monograma AJ: A em verde-volt, J branco, no quadro escuro da versão antiga. */
+/** Monograma AJ: A em azul cobalto, J branco, no quadro escuro da versão antiga. */
 export function LogoIcone({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'logo-brilho flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#c6ff3d]/40 bg-gradient-to-br from-[#0c1a2e] via-[#08101d] to-[#040811] p-1.5',
+        'logo-brilho flex shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#5b9aff]/40 bg-gradient-to-br from-[#10203f] via-[#0a1430] to-[#060a16] p-1.5',
         className,
       )}
       aria-hidden
@@ -13,9 +13,9 @@ export function LogoIcone({ className }: { className?: string }) {
       <svg viewBox="0 0 100 100" fill="none" className="size-full">
         <defs>
           <linearGradient id="ajGradA" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ecff9e" />
-            <stop offset="50%" stopColor="#c6ff3d" />
-            <stop offset="100%" stopColor="#7ccf12" />
+            <stop offset="0%" stopColor="#cfe0ff" />
+            <stop offset="50%" stopColor="#5b9aff" />
+            <stop offset="100%" stopColor="#2f6fe8" />
           </linearGradient>
           <linearGradient id="ajGradJ" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#FFFFFF" />
@@ -37,7 +37,7 @@ export function LogoIcone({ className }: { className?: string }) {
   );
 }
 
-/** Logo completo: monograma + "Alfa" em verde-volt e "Juros" no tom do texto. */
+/** Logo completo: monograma + "Alfa" em azul cobalto e "Juros" no tom do texto. */
 export function Logo({ className, tamanho = 'md' }: { className?: string; tamanho?: 'md' | 'lg' }) {
   return (
     <span className={cn('flex select-none items-center gap-2.5', className)}>
