@@ -1,12 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { rotas } from '@/app/App';
-import { dataISO, hoje } from '@/lib/datas';
+import { dataISO, hoje, mesDe } from '@/lib/datas';
+import { mesVizinho } from '@/features/calendario/calendario';
 import { renderizarApp, sessaoFalsa, supabaseFalso } from '@/test/supabaseFalso';
 import type { Lancamento } from '@/features/caixa/caixa';
 import type { Pagamento } from '@/features/emprestimos/api';
 import type { ParcelaSituacao, ResumoEmprestimo } from '@/features/emprestimos/rotulos';
 import { calcularIndicadores } from './indicadores';
+
+const NOMES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const nomeDoMesTeste = (mes: string) => NOMES[Number(mes.slice(5, 7)) - 1]!;
 
 vi.mock('@/lib/supabase', () => import('@/test/supabaseFalso').then((m) => m.moduloSupabase));
 
@@ -125,6 +129,29 @@ describe('tela do painel', () => {
     await userEvent.click(screen.getByRole('switch', { name: 'Mostrar saldo em caixa' }));
     await waitFor(() => expect(screen.queryByLabelText('Saldo em caixa')).not.toBeInTheDocument());
     expect(supabaseFalso.tabelas.linhas('configuracoes')[0]!.usar_caixa).toBe(false);
+  });
+
+  it('extrato mostra também pagamento só de capital (contrato sem juros) no mês escolhido', async () => {
+    const mesPassado = mesVizinho(mesDe(hoje()), -1);
+    supabaseFalso.tabelas.linhas('emprestimos_resumo').push(contrato('k', { cliente_nome: 'Andrea Miranda' }));
+    supabaseFalso.tabelas.linhas('pagamentos').push(
+      pagamento(`${mesPassado}-28`, 26000, 0, { emprestimo_id: 'k', recibo: 1, forma: 'PIX' }),
+      pagamento(`${mesPassado}-15`, 100000, 35000, { emprestimo_id: 'k', recibo: 2, forma: 'PIX' }),
+    );
+    renderizarApp(rotas, '/');
+    const grupo = within(await screen.findByRole('group', { name: 'Lucro por mês' }));
+    await userEvent.click(grupo.getByRole('button', { name: new RegExp(nomeDoMesTeste(mesPassado), 'i') }));
+    await userEvent.click(screen.getByRole('button', { name: /Ver extrato/ }));
+
+    const lista = within(await screen.findByRole('list', { name: 'Pagamentos do mês' }));
+    const itens = lista.getAllByRole('listitem');
+    expect(itens).toHaveLength(2);
+    expect(itens[0]).toHaveTextContent('Andrea Miranda');
+    expect(itens[0]).toHaveTextContent('R$ 0,00');
+    expect(itens[0]).toHaveTextContent('de R$ 260,00');
+    expect(itens[0]).toHaveTextContent('só capital devolvido');
+    expect(itens[1]).toHaveTextContent('R$ 350,00');
+    expect(screen.getByText(/2 pagamentos · recebido/)).toHaveTextContent('R$ 1.610,00');
   });
 
   it('conta vazia mostra o primeiro passo', async () => {

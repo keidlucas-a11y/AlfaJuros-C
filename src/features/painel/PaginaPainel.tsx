@@ -363,7 +363,10 @@ export function PaginaPainel() {
             </div>
           </Cartao>
 
-          <ExtratoLucro aberto={extratoAberto} aoFechar={() => setExtratoAberto(false)} pagamentos={pagamentos.data!} contratos={contratos.data!} hoje={dataHoje} />
+          <ExtratoLucro
+            key={extratoAberto ? 'aberto' : 'fechado'}
+            mesInicial={filtroLucro === 'TODOS' ? undefined : filtroLucro}
+            aberto={extratoAberto} aoFechar={() => setExtratoAberto(false)} pagamentos={pagamentos.data!} contratos={contratos.data!} hoje={dataHoje} />
 
           {/* 4. Cobranças a receber (período, totais, cobrar e receber direto daqui) */}
           <div className="surgir" style={ordem(3)}>
