@@ -1,6 +1,6 @@
 import {
   Banknote, BarChart3, Calculator, CalendarDays, Cog, DatabaseBackup, FileClock, Handshake, LayoutDashboard, Megaphone, Package,
-  UserCircle, Users, Wallet, CreditCard, KeyRound, type LucideIcon,
+  UserCircle, Users, Wallet, CreditCard, KeyRound, UserCog, type LucideIcon,
 } from 'lucide-react';
 
 export interface ItemNavegacao {
@@ -59,5 +59,8 @@ export const TODOS_ITENS = NAVEGACAO.flatMap((g) => g.itens);
 /** Só aparece no menu para o administrador (o servidor confere em cada operação). */
 export const GRUPO_ADMIN: GrupoNavegacao = {
   titulo: 'Administração',
-  itens: [{ caminho: '/admin', rotulo: 'Liberar acesso', icone: KeyRound, etapa: 8 }],
+  itens: [
+    { caminho: '/admin/usuarios', rotulo: 'Usuários', icone: UserCog, etapa: 8 },
+    { caminho: '/admin', rotulo: 'Liberar acesso', icone: KeyRound, etapa: 8 },
+  ],
 };

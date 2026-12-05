@@ -146,7 +146,7 @@ function ListaNavegacao({ aoNavegar }: { aoNavegar?: () => void }) {
               <li key={item.caminho} className="surgir" style={{ '--i': i } as CSSProperties}>
                 <NavLink
                   to={item.caminho}
-                  end={item.caminho === '/'}
+                  end={item.caminho === '/' || item.caminho === '/admin'}
                   onClick={aoNavegar}
                   className={({ isActive }) =>
                     cn(

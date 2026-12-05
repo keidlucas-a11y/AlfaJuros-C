@@ -91,6 +91,7 @@ export function situacaoDaLiberacao(l: Liberacao): { texto: string; tom: 'sucess
   if (l.status === 'CANCELADA') return { texto: 'Cancelada', tom: 'perigo' };
   if (l.status === 'PENDENTE') return { texto: 'Aguardando cadastro', tom: 'alerta' };
   if (!l.acesso) return { texto: 'Conta excluída', tom: 'neutro' };
+  if (l.acesso.motivo === 'BLOQUEADA') return { texto: 'Bloqueada', tom: 'perigo' };
   if (l.acesso.motivo === 'VITALICIA') return { texto: 'Ativo · vitalício', tom: 'sucesso' };
   if (l.acesso.tem_acesso) return { texto: 'Ativo', tom: 'sucesso' };
   return { texto: 'Vencido', tom: 'perigo' };

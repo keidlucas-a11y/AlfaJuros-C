@@ -16,6 +16,7 @@ export const esquemaSituacao = z.object({
     'EXPIRADA',
     'CANCELADA',
     'SEM_ASSINATURA',
+    'BLOQUEADA',
   ]),
   status: z.string().nullish(),
   plano: z.enum(['MENSAL', 'ANUAL', 'VITALICIO']).nullish(),

@@ -48,6 +48,8 @@ export function descreverSituacao(s: SituacaoAcesso): string {
       return 'Sua assinatura foi cancelada.';
     case 'SEM_ASSINATURA':
       return 'Você ainda não tem um plano.';
+    case 'BLOQUEADA':
+      return 'Sua conta foi bloqueada. Fale com o suporte pelo WhatsApp para entender o motivo.';
   }
 }
 

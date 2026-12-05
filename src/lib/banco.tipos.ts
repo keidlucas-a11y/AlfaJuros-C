@@ -57,6 +57,8 @@ export type Database = {
           cakto_assinatura_id: string | null;
           criado_em: string;
           atualizado_em: string;
+          bloqueada_em: string | null;
+          bloqueio_motivo: string | null;
         };
         Insert: {
           owner_id: string;
@@ -70,6 +72,8 @@ export type Database = {
           cakto_assinatura_id?: string | null;
           criado_em?: string;
           atualizado_em?: string;
+          bloqueada_em?: string | null;
+          bloqueio_motivo?: string | null;
         };
         Update: {
           owner_id?: string;
@@ -83,6 +87,8 @@ export type Database = {
           cakto_assinatura_id?: string | null;
           criado_em?: string;
           atualizado_em?: string;
+          bloqueada_em?: string | null;
+          bloqueio_motivo?: string | null;
         };
         Relationships: [];
       };
@@ -1229,9 +1235,12 @@ export type Database = {
       };
     };
     Functions: {
+      admin_bloquear_usuario: { Args: { p_chave: string; p_id: string; p_bloquear: boolean; p_motivo?: string }; Returns: Json };
       admin_cancelar_liberacao: { Args: { p_chave: string; p_id: string }; Returns: Json };
+      admin_detalhe_usuario: { Args: { p_id: string }; Returns: Json };
       admin_liberar_acesso: { Args: { p_chave: string; p_email: string; p_plano: string; p_valor?: number; p_observacao?: string }; Returns: Json };
       admin_listar_liberacoes: { Args: Record<PropertyKey, never>; Returns: Json };
+      admin_listar_usuarios: { Args: Record<PropertyKey, never>; Returns: Json };
       aplicar_taxa: { Args: { p_valor: number; p_taxa: number }; Returns: number };
       aprovar_emprestimo: { Args: { p_chave: string; p_emprestimo_id: string; p_forma_liberacao?: string }; Returns: Json };
       baixar_perda: { Args: { p_emprestimo_id: string; p_motivo: string; p_data?: string }; Returns: Json };
