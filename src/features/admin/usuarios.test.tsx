@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { rotas } from '@/app/App';
 import { renderizarApp, sessaoFalsa, supabaseFalso } from '@/test/supabaseFalso';
 import { haQuanto } from './PaginaUsuarios';
-import { grupoDoUsuario, linkWhatsappUsuario, receitaMensal, type UsuarioPlataforma } from './usuarios';
+import { funilDeUsuarios, grupoDoUsuario, linkWhatsappUsuario, naoComecou, receitaMensal, type UsuarioPlataforma } from './usuarios';
 
 vi.mock('@/lib/supabase', () => import('@/test/supabaseFalso').then((m) => m.moduloSupabase));
 
@@ -60,8 +60,28 @@ describe('regras do painel de usuários', () => {
     const url = new URL(linkWhatsappUsuario(ana)!);
     expect(url.pathname).toBe('/5511999998888');
     expect(url.searchParams.get('text')).toMatch(/^Oi, Ana! .*Tudo certo/);
-    const teste = new URL(linkWhatsappUsuario({ ...carla, telefone: '(21) 98888-7777' })!);
+    const teste = new URL(linkWhatsappUsuario({ ...carla, clientes: 3, telefone: '(21) 98888-7777' })!);
     expect(teste.searchParams.get('text')).toMatch(/testou o sistema/);
+    const parado = new URL(linkWhatsappUsuario({ ...carla, telefone: '(21) 98888-7777' })!);
+    expect(parado.searchParams.get('text')).toMatch(/ainda não cadastrou nenhum cliente/);
+  });
+});
+
+describe('funil e quem não começou', () => {
+  it('conta cada etapa em % dos cadastros, sem o admin', () => {
+    // ana: cliente+contrato+assinou · bruno: só assinou · carla e davi: nada
+    expect(funilDeUsuarios([ana, bruno, carla, davi, eu]).map((e) => [e.total, e.pct])).toEqual([
+      [4, 100],
+      [1, 25],
+      [1, 25],
+      [2, 50],
+    ]);
+    expect(funilDeUsuarios([]).every((e) => e.pct === 0)).toBe(true);
+  });
+
+  it('"não começou" = sem nenhum cliente; admin e bloqueado ficam de fora', () => {
+    expect([ana, carla, davi, eu].map(naoComecou)).toEqual([false, true, true, false]);
+    expect(naoComecou({ ...carla, acesso: { tem_acesso: false, motivo: 'BLOQUEADA' } })).toBe(false);
   });
 });
 
@@ -93,6 +113,14 @@ describe('tela Usuários (admin)', () => {
     const tabela = screen.getByRole('table', { name: 'Usuários' });
     expect(within(tabela).getByText('Ana Souza')).toBeInTheDocument();
     expect(within(tabela).getByText('12 clientes · 8 contratos')).toBeInTheDocument();
+
+    const funil = screen.getByRole('list', { name: 'Funil da plataforma' });
+    expect(within(funil).getByText('Assinaram')).toBeInTheDocument();
+    expect(screen.getByText('3 contas se cadastraram e não lançaram nenhum cliente.')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Ver quem não começou' }));
+    expect(screen.getByRole('button', { name: 'Não começaram (3)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(within(screen.getByRole('table', { name: 'Usuários' })).queryByText('Ana Souza')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('table', { name: 'Usuários' })).getAllByText('Não começou')).toHaveLength(3);
 
     await userEvent.click(screen.getByRole('button', { name: 'Em teste (1)' }));
     expect(within(screen.getByRole('table', { name: 'Usuários' })).queryByText('Ana Souza')).not.toBeInTheDocument();

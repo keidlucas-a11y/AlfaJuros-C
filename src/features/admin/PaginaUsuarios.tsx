@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Ban, BadgeCheck, CalendarPlus, Copy, Hourglass, MessageCircle, Search, ShieldCheck, UserX, Users, Wallet } from 'lucide-react';
+import { Ban, BadgeCheck, CalendarPlus, Copy, Filter, Hourglass, MessageCircle, Search, ShieldCheck, UserX, Users, Wallet } from 'lucide-react';
 import { Botao } from '@/components/ui/Botao';
 import { CampoMoeda, CampoSelecao, CampoTexto } from '@/components/ui/Campo';
 import { CabecalhoPagina, Cartao, EstadoErro, EstadoVazio, Etiqueta, EsqueletoLista, Indicador } from '@/components/ui/Exibicao';
@@ -12,13 +12,20 @@ import { centavos, formatarBRL, type Centavos } from '@/lib/dinheiro';
 import { mensagemDeErro } from '@/lib/erros';
 import { TEMPOS_ACESSO, ROTULO_TEMPO, useEhAdmin, useLiberarAcesso, type PlanoLiberacao } from './liberacoes';
 import {
-  ROTULO_GRUPO, grupoDoUsuario, linkWhatsappUsuario, nomeDoEvento, receitaMensal, situacaoDoUsuario, ultimoAcesso,
+  ROTULO_GRUPO, funilDeUsuarios, grupoDoUsuario, linkWhatsappUsuario, naoComecou, nomeDoEvento, receitaMensal, situacaoDoUsuario, ultimoAcesso,
   useAtualizarUsuarios, useBloquearUsuario, useDetalheUsuario, useUsuarios,
   type Grupo, type UsuarioPlataforma,
 } from './usuarios';
 
-type Filtro = 'TODOS' | Grupo;
-const FILTROS: Filtro[] = ['TODOS', 'PAGANDO', 'TESTE', 'VENCIDO', 'BLOQUEADO'];
+type Filtro = 'TODOS' | Grupo | 'NAO_COMECOU';
+const FILTROS: Filtro[] = ['TODOS', 'PAGANDO', 'TESTE', 'VENCIDO', 'BLOQUEADO', 'NAO_COMECOU'];
+const ROTULO_FILTRO: Record<Filtro, string> = { TODOS: 'Todos', ...ROTULO_GRUPO, NAO_COMECOU: 'Não começaram' };
+
+function passaNoFiltro(u: UsuarioPlataforma, f: Filtro) {
+  if (f === 'TODOS') return true;
+  if (f === 'NAO_COMECOU') return naoComecou(u);
+  return grupoDoUsuario(u) === f;
+}
 
 const dia = (iso: string) => formatarDataHoraBR(iso).slice(0, 10);
 
@@ -185,6 +192,7 @@ function DetalheUsuario({ u, agora, aoFechar }: { u: UsuarioPlataforma; agora: n
         <div className="flex flex-wrap items-center gap-2">
           <SituacaoEtiqueta u={u} />
           {u.admin && <Etiqueta tom="marca">Administrador</Etiqueta>}
+          {naoComecou(u) && <Etiqueta tom="alerta">Não lançou nenhum cliente</Etiqueta>}
         </div>
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div>
@@ -242,6 +250,53 @@ function DetalheUsuario({ u, agora, aoFechar }: { u: UsuarioPlataforma; agora: n
 }
 
 // ---------------------------------------------------------------------------
+// Funil: onde as pessoas desistem
+
+function Funil({ dados, parados, aoVerParados }: { dados: UsuarioPlataforma[]; parados: number; aoVerParados: () => void }) {
+  const etapas = funilDeUsuarios(dados);
+  return (
+    <Cartao className="flex flex-col gap-4">
+      <div>
+        <h2 className="font-bold">Funil da plataforma</h2>
+        <p className="text-xs text-texto-suave">De cada 100 cadastros, quantos chegam em cada etapa. Onde a barra cai mais é onde as pessoas desistem.</p>
+      </div>
+      <ol className="flex flex-col gap-3" aria-label="Funil da plataforma">
+        {etapas.map((e, i) => {
+          const anterior = etapas[i - 1];
+          const perdeu = anterior ? anterior.total - e.total : 0;
+          return (
+            <li key={e.chave} className="flex flex-col gap-1">
+              <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="font-semibold">{e.rotulo}</span>
+                <span>
+                  <span className="valor font-bold">{e.total}</span>
+                  <span className="text-texto-suave"> · {e.pct}%</span>
+                </span>
+              </div>
+              <div className="h-2.5 overflow-hidden rounded-full bg-superficie-2" aria-hidden>
+                <div className="h-full rounded-full bg-marca" style={{ width: `${e.pct}%` }} />
+              </div>
+              {perdeu > 0 && <p className="text-xs text-texto-suave">{plural(perdeu, 'conta parou', 'contas pararam')} antes desta etapa</p>}
+            </li>
+          );
+        })}
+      </ol>
+      {parados > 0 && (
+        <div className="flex flex-col gap-2 rounded-2xl border border-alerta/40 bg-alerta-suave p-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm">
+            <span className="font-bold">{parados === 1 ? '1 conta se cadastrou e não lançou nenhum cliente.' : `${parados} contas se cadastraram e não lançaram nenhum cliente.`}</span>{' '}
+            <span className="text-texto-suave">É o lead mais fácil de recuperar: chame no WhatsApp e ajude a lançar os primeiros.</span>
+          </p>
+          <Botao variante="secundario" tamanho="sm" icone={<Filter className="size-4" />} onClick={aoVerParados}>
+            Ver quem não começou
+          </Botao>
+        </div>
+      )}
+    </Cartao>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Página
 
 function ListaUsuarios() {
@@ -253,8 +308,11 @@ function ListaUsuarios() {
 
   const dados = useMemo(() => lista.data ?? [], [lista.data]);
   const contagem = useMemo(() => {
-    const c: Record<Filtro, number> = { TODOS: dados.length, PAGANDO: 0, TESTE: 0, VENCIDO: 0, BLOQUEADO: 0 };
-    for (const u of dados) c[grupoDoUsuario(u)] += 1;
+    const c: Record<Filtro, number> = { TODOS: dados.length, PAGANDO: 0, TESTE: 0, VENCIDO: 0, BLOQUEADO: 0, NAO_COMECOU: 0 };
+    for (const u of dados) {
+      c[grupoDoUsuario(u)] += 1;
+      if (naoComecou(u)) c.NAO_COMECOU += 1;
+    }
     return c;
   }, [dados]);
 
@@ -262,7 +320,7 @@ function ListaUsuarios() {
     const termo = busca.trim().toLowerCase();
     return dados.filter(
       (u) =>
-        (filtro === 'TODOS' || grupoDoUsuario(u) === filtro) &&
+        passaNoFiltro(u, filtro) &&
         (!termo || u.email.toLowerCase().includes(termo) || (u.nome ?? '').toLowerCase().includes(termo)),
     );
   }, [dados, busca, filtro]);
@@ -291,9 +349,13 @@ function ListaUsuarios() {
       chave: 'uso',
       titulo: 'Uso',
       render: (u) => (
-        <span className="text-sm">
-          {plural(u.clientes, 'cliente', 'clientes')} · {plural(u.contratos, 'contrato', 'contratos')}
-        </span>
+        naoComecou(u) ? (
+          <Etiqueta tom="alerta">Não começou</Etiqueta>
+        ) : (
+          <span className="text-sm">
+            {plural(u.clientes, 'cliente', 'clientes')} · {plural(u.contratos, 'contrato', 'contratos')}
+          </span>
+        )
       ),
     },
     { chave: 'cadastro', titulo: 'Cadastro', ocultarNoCelular: true, render: (u) => dia(u.criado_em) },
@@ -316,6 +378,8 @@ function ListaUsuarios() {
         />
       </div>
 
+      <Funil dados={dados} parados={contagem.NAO_COMECOU} aoVerParados={() => setFiltro('NAO_COMECOU')} />
+
       <Cartao className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por situação">
@@ -330,7 +394,7 @@ function ListaUsuarios() {
                   filtro === f ? 'border-marca bg-marca text-sobre-marca' : 'border-borda bg-superficie-2 text-texto-suave hover:border-marca/40',
                 )}
               >
-                {f === 'TODOS' ? 'Todos' : ROTULO_GRUPO[f]} ({contagem[f]})
+                {ROTULO_FILTRO[f]} ({contagem[f]})
               </button>
             ))}
           </div>

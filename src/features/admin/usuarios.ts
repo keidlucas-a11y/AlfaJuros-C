@@ -159,6 +159,37 @@ export function receitaMensal(lista: UsuarioPlataforma[]): number {
   }, 0);
 }
 
+/**
+ * Conta que se cadastrou e ainda não lançou nenhum cliente: o lead mais fácil de recuperar.
+ * Administradores e contas bloqueadas ficam de fora.
+ */
+export function naoComecou(u: UsuarioPlataforma): boolean {
+  return !u.admin && u.clientes === 0 && grupoDoUsuario(u) !== 'BLOQUEADO';
+}
+
+export type EtapaFunil = { chave: string; rotulo: string; total: number; pct: number };
+
+/**
+ * Funil da plataforma: cadastrou → 1º cliente → 1º contrato → assinou (algum plano já
+ * ativado, pela Cakto ou liberação manual). Cada etapa em % dos cadastros; admin não conta.
+ */
+export function funilDeUsuarios(lista: UsuarioPlataforma[]): EtapaFunil[] {
+  const contas = lista.filter((u) => !u.admin);
+  const base = contas.length;
+  const etapa = (chave: string, rotulo: string, total: number): EtapaFunil => ({
+    chave,
+    rotulo,
+    total,
+    pct: base === 0 ? 0 : Math.round((total / base) * 100),
+  });
+  return [
+    etapa('cadastro', 'Cadastraram', base),
+    etapa('cliente', 'Cadastraram o 1º cliente', contas.filter((u) => u.clientes > 0).length),
+    etapa('contrato', 'Criaram o 1º contrato', contas.filter((u) => u.contratos > 0).length),
+    etapa('assinou', 'Assinaram', contas.filter((u) => Boolean(u.plano)).length),
+  ];
+}
+
 const NOMES_EVENTO: Record<string, string> = {
   purchase_approved: 'Compra aprovada',
   purchase_refused: 'Compra recusada',
@@ -188,8 +219,9 @@ export function linkWhatsappUsuario(u: UsuarioPlataforma): string | null {
   const primeiroNome = (u.nome ?? '').trim().split(/\s+/)[0] ?? '';
   const ola = primeiroNome ? `Oi, ${primeiroNome}! ` : 'Oi! ';
   const grupo = grupoDoUsuario(u);
-  const texto =
-    grupo === 'TESTE' || grupo === 'VENCIDO'
+  const texto = naoComecou(u)
+    ? `${ola}Aqui é do AlfaJuros. Vi que você criou sua conta mas ainda não cadastrou nenhum cliente. Quer que eu te ajude a lançar os primeiros? Leva 2 minutos e já te mostra quem cobrar no dia.`
+    : grupo === 'TESTE' || grupo === 'VENCIDO'
       ? `${ola}Aqui é do AlfaJuros. Vi que você testou o sistema: ficou alguma dúvida? Posso te ajudar a configurar e deixar tudo pronto pra controlar seus empréstimos.`
       : `${ola}Aqui é do AlfaJuros. Tudo certo com o sistema? Se precisar de qualquer coisa, é só me chamar por aqui.`;
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
