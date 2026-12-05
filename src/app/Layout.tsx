@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { Banknote, CalendarDays, CreditCard, Download, HandCoins, Handshake, KeyRound, LogOut, Menu, Moon, Plus, ShoppingBag, Sun, UserCircle, UserPlus, X } from 'lucide-react';
+import { Banknote, CalendarDays, CreditCard, Download, HandCoins, Handshake, KeyRound, LogOut, Menu, MessageCircle, Moon, Plus, ShoppingBag, Sun, UserCircle, UserPlus, X } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { aplicarTema, assinarTema, temaAtual } from '@/lib/preferencias';
 import { useConfirmar } from '@/components/ui/Feedback';
 import { Logo } from '@/components/ui/Logo';
 import { sair, useNomeUsuario, useUsuario } from '@/features/auth/sessao';
 import { AvisoAssinatura, SeloPlano } from '@/features/assinatura/paginas';
+import { linkWhatsappSuporte } from '@/features/assinatura/planos';
 import { AvatarUsuario } from '@/features/perfil/AvatarUsuario';
 import { GRUPO_ADMIN, NAVEGACAO, TODOS_ITENS } from './navegacao';
 import { useEhAdmin } from '@/features/admin/liberacoes';
@@ -29,6 +30,18 @@ function BotaoTema() {
     >
       {escuro ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
     </button>
+  );
+}
+
+/** Botão "Suporte no WhatsApp": abre a conversa com a mensagem e o e-mail da conta já escritos. */
+function LinkSuporte({ className, aoClicar }: { className?: string; aoClicar?: () => void }) {
+  const usuario = useUsuario();
+  const link = linkWhatsappSuporte(usuario.email ?? undefined);
+  if (!link) return null;
+  return (
+    <a href={link} target="_blank" rel="noreferrer" className={className} onClick={aoClicar}>
+      <MessageCircle className="size-4" aria-hidden /> Suporte no WhatsApp
+    </a>
   );
 }
 
@@ -101,6 +114,7 @@ function MenuPerfil() {
                 <KeyRound className="size-4" aria-hidden /> Liberar acesso (admin)
               </Link>
             )}
+            <LinkSuporte className={cn(item, 'text-sucesso hover:text-sucesso')} aoClicar={() => setAberto(false)} />
             {app.disponivel && (
               <button
                 type="button"
@@ -342,6 +356,7 @@ export function Layout() {
               <span className="text-sm font-bold text-texto-suave">Tema</span>
               <BotaoTema />
             </div>
+            <LinkSuporte className="flex items-center justify-center gap-2 rounded-2xl border border-sucesso/40 bg-sucesso-suave px-3 py-2.5 text-sm font-bold text-sucesso transition-colors hover:border-sucesso" />
             <RodapeMenu />
           </div>
         </div>

@@ -62,12 +62,23 @@ export function linkCheckout(plano: DetalhesPlano, dados: { email?: string; nome
 // na tela "Liberar acesso" (Pix recebido direto).
 
 /** WhatsApp de vendas: DDI + DDD + número, só dígitos (ex.: 5511999999999). Vazio = sem botão. */
-export const WHATSAPP_VENDAS = '5511967126376';
+export const WHATSAPP_VENDAS = '5571993382822';
 
 /** Link do WhatsApp com a mensagem já escrita (inclui o e-mail da conta, para liberar a conta certa). */
 export function linkWhatsappVendas(email?: string, numero: string = WHATSAPP_VENDAS): string | null {
   const digitos = numero.replace(/\D/g, '');
   if (!digitos) return null;
   const texto = `Olá! Quero liberar meu acesso ao AlfaJuros.${email ? ` Meu e-mail de cadastro é ${email}.` : ''}`;
+  return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
+}
+
+/** WhatsApp de suporte (botão no menu, para qualquer usuário). Mesmo número das vendas. */
+export const WHATSAPP_SUPORTE = WHATSAPP_VENDAS;
+
+/** Link de suporte com a mensagem já escrita e o e-mail da conta, para achar quem está pedindo ajuda. */
+export function linkWhatsappSuporte(email?: string, numero: string = WHATSAPP_SUPORTE): string | null {
+  const digitos = numero.replace(/\D/g, '');
+  if (!digitos) return null;
+  const texto = `Olá! Preciso de ajuda com o AlfaJuros.${email ? ` Meu e-mail de cadastro é ${email}.` : ''}`;
   return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
 }

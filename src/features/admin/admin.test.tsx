@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { rotas } from '@/app/App';
 import { renderizarApp, sessaoFalsa, supabaseFalso } from '@/test/supabaseFalso';
-import { linkWhatsappVendas } from '@/features/assinatura/planos';
+import { linkWhatsappSuporte, linkWhatsappVendas } from '@/features/assinatura/planos';
 
 vi.mock('@/lib/supabase', () => import('@/test/supabaseFalso').then((m) => m.moduloSupabase));
 
@@ -69,5 +69,12 @@ describe('link do WhatsApp de vendas', () => {
     const url = new URL(linkWhatsappVendas('a@b.com', '+55 (11) 99999-0000')!);
     expect(url.origin + url.pathname).toBe('https://wa.me/5511999990000');
     expect(url.searchParams.get('text')).toContain('a@b.com');
+  });
+
+  it('vendas e suporte vão para o (71) 99338-2822', () => {
+    expect(new URL(linkWhatsappVendas()!).pathname).toBe('/5571993382822');
+    const suporte = new URL(linkWhatsappSuporte('a@b.com')!);
+    expect(suporte.pathname).toBe('/5571993382822');
+    expect(suporte.searchParams.get('text')).toBe('Olá! Preciso de ajuda com o AlfaJuros. Meu e-mail de cadastro é a@b.com.');
   });
 });

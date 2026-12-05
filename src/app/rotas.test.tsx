@@ -51,6 +51,17 @@ describe('proteção das rotas', () => {
     await waitFor(() => expect(roteador.state.location.pathname).toBe('/entrar'));
   });
 
+  it('suporte no WhatsApp no menu da conta e no menu lateral', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    renderizarApp(rotas, '/clientes');
+    await screen.findByRole('heading', { level: 1, name: 'Clientes' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Menu da conta' }));
+    expect(screen.getByRole('link', { name: 'Suporte no WhatsApp' })).toHaveAttribute('href', expect.stringContaining('wa.me/5571993382822'));
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir menu' }));
+    const menu = screen.getByRole('dialog', { name: 'Menu' });
+    expect(within(menu).getByRole('link', { name: 'Suporte no WhatsApp' })).toHaveAttribute('target', '_blank');
+  });
+
   it('link de recuperação abre a tela de nova senha', async () => {
     const { roteador } = renderizarApp(rotas, '/entrar');
     await screen.findByRole('heading', { name: 'Entrar' });
