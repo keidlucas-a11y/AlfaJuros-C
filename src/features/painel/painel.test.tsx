@@ -144,14 +144,20 @@ describe('tela do painel', () => {
     await userEvent.click(screen.getByRole('button', { name: /Ver extrato/ }));
 
     const lista = within(await screen.findByRole('list', { name: 'Pagamentos do mês' }));
-    const itens = lista.getAllByRole('listitem');
+    // Cada dia é um grupo; os pagamentos são os itens sem sub-itens.
+    const itens = lista.getAllByRole('listitem').filter((li) => li.querySelector('li') === null);
     expect(itens).toHaveLength(2);
     expect(itens[0]).toHaveTextContent('Andrea Miranda');
     expect(itens[0]).toHaveTextContent('R$ 0,00');
     expect(itens[0]).toHaveTextContent('de R$ 260,00');
     expect(itens[0]).toHaveTextContent('só capital devolvido');
     expect(itens[1]).toHaveTextContent('R$ 350,00');
-    expect(screen.getByText(/2 pagamentos · recebido/)).toHaveTextContent('R$ 1.610,00');
+    expect(screen.getByLabelText('Recebido no mês')).toHaveTextContent('R$ 1.610,00');
+    expect(screen.getByLabelText('Recebido no mês')).toHaveTextContent('2 pagamentos · 22% foi lucro');
+    const origem = within(screen.getByRole('region', { name: 'De onde veio o lucro' }));
+    expect(origem.getByText('Juros dos contratos').closest('li')).toHaveTextContent('R$ 350,00');
+    expect(origem.getByText('Capital devolvido (não é lucro)').closest('li')).toHaveTextContent('R$ 1.260,00');
+    expect(within(screen.getByRole('region', { name: 'Quem mais deu lucro' })).getByText('Andrea Miranda')).toBeInTheDocument();
   });
 
   it('conta vazia: guia de primeiros passos, começando pelo cliente', async () => {
