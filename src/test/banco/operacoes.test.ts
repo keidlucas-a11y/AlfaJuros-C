@@ -16,7 +16,7 @@ beforeEach(async () => {
 });
 
 describe('cadastro de usuário', () => {
-  it('cria perfil, configurações padrão (35%, R$ 10/dia) e teste de 5 dias', async () => {
+  it('cria perfil e configurações padrão (35%, R$ 10/dia)', async () => {
     const [cfg] = await b.consultar<Record<string, unknown>>(usuario, 'SELECT * FROM configuracoes');
     expect(Number(cfg!.taxa_juros_padrao)).toBe(35);
     expect(cfg!.multa_tipo_padrao).toBe('VALOR');

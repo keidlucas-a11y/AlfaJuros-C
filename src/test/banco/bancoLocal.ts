@@ -40,8 +40,11 @@ export function lerMigrations(): { nome: string; sql: string }[] {
 
 export interface BancoLocal {
   db: PGlite;
-  /** Cria um usuário (como o cadastro do Supabase faria) e devolve o id. */
-  criarUsuario(email: string): Promise<string>;
+  /**
+   * Cria a conta (dispara o gatilho de cadastro). Desde 2026-12-06 conta nova nasce sem plano;
+   * para os testes poderem operar, ela recebe 5 dias de teste, a menos que `semAcesso` seja true.
+   */
+  criarUsuario(email: string, opcoes?: { semAcesso?: boolean }): Promise<string>;
   /** Executa como o usuário logado (papel authenticated + JWT com sub = id), numa transação. */
   como<T>(usuario: string | null, fn: (tx: Transaction) => Promise<T>): Promise<T>;
   /** Chama uma RPC como o usuário; argumentos nomeados (p_x). */
@@ -73,9 +76,16 @@ export async function criarBancoLocal(): Promise<BancoLocal> {
 
   return {
     db,
-    async criarUsuario(email) {
+    async criarUsuario(email, opcoes = {}) {
       const r = await db.query<{ id: string }>('INSERT INTO auth.users (email) VALUES ($1) RETURNING id', [email]);
-      return r.rows[0]!.id;
+      const id = r.rows[0]!.id;
+      if (!opcoes.semAcesso) {
+        await db.query(
+          "INSERT INTO public.assinaturas (owner_id, status, teste_termina_em) VALUES ($1, 'TESTE', now() + interval '5 days') ON CONFLICT (owner_id) DO NOTHING",
+          [id],
+        );
+      }
+      return id;
     },
     como,
     async rpc<T>(usuario: string, nome: string, args: Record<string, unknown>) {

@@ -44,13 +44,16 @@ async function expirarTeste(usuario: string) {
 }
 
 describe('situação de acesso', () => {
-  it('conta nova: teste grátis de 5 dias', async () => {
+  it('conta nova: sem teste grátis, nasce sem plano e sem acesso', async () => {
+    const u = await b.criarUsuario(novoEmail(), { semAcesso: true });
+    expect(await situacao(u)).toMatchObject({ tem_acesso: false, motivo: 'SEM_ASSINATURA' });
+    expect(await b.db.query('SELECT 1 FROM public.assinaturas WHERE owner_id = $1', [u]).then((r) => r.rows)).toHaveLength(0);
+  });
+
+  it('teste grátis de quem já estava nele continua valendo', async () => {
     const u = await b.criarUsuario(novoEmail());
     const s = await situacao(u);
     expect(s).toMatchObject({ tem_acesso: true, motivo: 'TESTE', status: 'TESTE' });
-    const dias = (Date.parse(String(s.termina_em)) - Date.now()) / 86_400_000;
-    expect(dias).toBeGreaterThan(4.9);
-    expect(dias).toBeLessThanOrEqual(5);
   });
 
   it('teste vencido: somente leitura (lê, mas não grava nem opera)', async () => {

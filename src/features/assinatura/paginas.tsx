@@ -124,6 +124,10 @@ function EscolhaDePlano({ email, nome, usuarioId }: { email?: string; nome?: str
           você paga; no <strong className="text-texto">cartão</strong>, assim que for aprovado. Esta tela destrava sozinha. Se
           não destravar, toque em &quot;Já paguei, verificar&quot;.
         </p>
+        <p className="mt-2 text-texto-suave">
+          <strong className="text-texto">Garantia de 7 dias:</strong> se não gostar, peça o reembolso em até 7 dias e
+          devolvemos 100% do valor.
+        </p>
         {email && <p className="mt-1 text-xs text-texto-suave">Use o e-mail desta conta: {email}.</p>}
       </div>
       {whatsapp && (
@@ -144,14 +148,18 @@ function EscolhaDePlano({ email, nome, usuarioId }: { email?: string; nome?: str
 export function PaginaAssinatura({ bloqueado = false }: { bloqueado?: boolean }) {
   const usuario = useUsuario();
   const situacao = useSituacaoAcesso();
+  // Conta nova (sem teste grátis desde 2026-12-06): ainda não escolheu o primeiro plano.
+  const contaNova = situacao.data?.motivo === 'SEM_ASSINATURA';
 
   return (
     <>
       <CabecalhoPagina
-        titulo={bloqueado ? 'Seu acesso está pausado' : 'Assinatura'}
+        titulo={bloqueado ? (contaNova ? 'Escolha seu plano' : 'Seu acesso está pausado') : 'Assinatura'}
         descricao={
           bloqueado
-            ? 'Seus dados continuam guardados e seguros. Escolha um plano para voltar a usar o sistema.'
+            ? contaNova
+              ? 'Falta só escolher o plano para começar a usar. Garantia de 7 dias: não gostou, devolvemos seu dinheiro.'
+              : 'Seus dados continuam guardados e seguros. Escolha um plano para voltar a usar o sistema.'
             : 'Acompanhe seu plano, renove ou troque quando quiser.'
         }
       />

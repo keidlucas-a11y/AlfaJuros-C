@@ -49,7 +49,7 @@ export function PaginaEntrar() {
         <>
           Ainda não tem conta?{' '}
           <Link to="/cadastro" className="font-semibold text-marca hover:underline">
-            Criar conta grátis
+            Criar conta
           </Link>
         </>
       }
@@ -157,7 +157,7 @@ export function PaginaCadastro() {
   return (
     <LayoutAutenticacao
       titulo="Criar conta"
-      descricao="5 dias grátis, sem cartão. Depois, escolha um plano."
+      descricao="Crie sua conta e escolha seu plano. Garantia de 7 dias: não gostou, devolvemos seu dinheiro."
       rodape={
         <>
           Já tem conta?{' '}

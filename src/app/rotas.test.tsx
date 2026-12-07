@@ -99,6 +99,16 @@ describe('assinatura', () => {
     expect(screen.getByRole('button', { name: /Já paguei, verificar/ })).toBeInTheDocument();
   });
 
+  it('conta nova (sem teste grátis): cai direto na escolha do plano, com a garantia de 7 dias', async () => {
+    supabaseFalso.sessao = sessaoFalsa();
+    supabaseFalso.situacao = { tem_acesso: false, motivo: 'SEM_ASSINATURA' };
+    renderizarApp(rotas, '/');
+    expect(await screen.findByRole('heading', { name: 'Escolha seu plano' })).toBeInTheDocument();
+    expect(screen.getByText('Você ainda não tem um plano.')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Plano Mensal' })).toBeInTheDocument();
+    expect(screen.getByText('Garantia de 7 dias:')).toBeInTheDocument();
+  });
+
   it('teste grátis ainda valendo: a tela de assinatura já mostra os planos', async () => {
     supabaseFalso.sessao = sessaoFalsa();
     renderizarApp(rotas, '/assinatura');
